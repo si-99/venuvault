@@ -29,7 +29,7 @@ DATA = {
         ("Festival Weekend Pass", 28, 10, "2500", [(8, 5, "1600", "120")], "active"),
     ]),
 }
-PAYMENTS = {"jordan": [(18, "2000", "BACS 0412"), (6, "1500", "BACS 0419")], "priya": [(10, "500", "BACS 0415")], "marcus": []}
+PAYMENTS = {"jordan": [(18, "2000", "BACS 0412"), (6, "500", "BACS 0419")], "priya": [(10, "500", "BACS 0415")], "marcus": []}
 
 
 class Command(BaseCommand):
@@ -50,7 +50,7 @@ class Command(BaseCommand):
                 p = Purchase.objects.create(
                     broker=broker, event_name=event, purchased_at=now - timedelta(days=bought),
                     event_date=(now + timedelta(days=30 - bought)).date(), quantity=qty, cost=D(cost),
-                    merchant="Ticket office", card_last4=str(card), status=status,
+                    merchant="Ticket office", card_name=f"VV {username.upper()}", card_last4=str(card), status=status,
                 )
                 for sold, sqty, gross, fees in sales:
                     Sale.objects.create(broker=broker, purchase=p, event_name=event, sold_at=now - timedelta(days=sold),

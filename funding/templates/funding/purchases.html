@@ -1,15 +1,19 @@
 {% extends "base.html" %}{% load money %}
 {% block content %}
-<h1>Purchases</h1>
-{% include "funding/_broker_filter.html" %}
-<div class="wrap"><table>
-  <thead><tr><th>Date</th>{% if brokers is not None %}<th>Broker</th>{% endif %}<th>Event</th><th>Event date</th><th>Card</th>
+<div class="page-head"><div><h1>Purchases</h1><p>Tickets bought on our cards</p></div>{% include "funding/_broker_filter.html" %}</div>
+<div class="note info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+<span>The purchases feed is based on card name and card number: each card transaction is assigned to the broker whose card it was bought on.</span></div>
+<div class="card wrap"><table>
+  <thead><tr><th>Date</th>{% if brokers is not None %}<th>Broker</th>{% endif %}<th>Card name</th><th>Card number</th><th>Event</th><th>Event date</th>
     <th class="num">Qty</th><th class="num">Sold</th><th class="num">Cost</th><th class="num">Unsold at cost</th><th>Status</th></tr></thead>
   <tbody>{% for p in purchases %}
-    <tr><td>{{ p.purchased_at|date:"d M Y" }}</td>{% if brokers is not None %}<td>{{ p.broker }}</td>{% endif %}<td>{{ p.event_name }}</td>
-      <td>{{ p.event_date|date:"d M Y"|default:"–" }}</td><td>{% if p.card_last4 %}•••• {{ p.card_last4 }}{% endif %}</td>
+    <tr><td>{{ p.purchased_at|date:"d M Y" }}</td>{% if brokers is not None %}<td><a class="broker-link" href="{% url 'broker_detail' p.broker_id %}">{{ p.broker }}</a></td>{% endif %}
+      <td>{{ p.card_name|default:"–" }}</td>
+      <td>{% if p.card_last4 %}<span class="card-chip"><i></i>•••• {{ p.card_last4 }}</span>{% else %}–{% endif %}</td>
+      <td>{{ p.event_name }}</td><td>{{ p.event_date|date:"d M Y"|default:"–" }}</td>
       <td class="num">{{ p.quantity }}</td><td class="num">{{ p.quantity_sold }}</td><td class="num">{{ p.cost|gbp }}</td>
-      <td class="num">{{ p.unsold_cost|gbp }}</td><td>{{ p.get_status_display }}</td></tr>
-  {% empty %}<tr><td colspan="10" class="muted">No purchases yet.</td></tr>{% endfor %}</tbody>
+      <td class="num">{{ p.unsold_cost|gbp }}</td>
+      <td>{% if p.status == "active" %}{% if p.quantity_unsold %}<span class="pill info">Listed</span>{% else %}<span class="pill ok">Sold out</span>{% endif %}{% elif p.status == "written_off" %}<span class="pill off">Written off</span>{% else %}<span class="pill wait">{{ p.get_status_display }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="11" class="muted">No purchases yet.</td></tr>{% endfor %}</tbody>
 </table></div>
 {% endblock %}

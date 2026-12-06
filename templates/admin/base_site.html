@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | VenuVault admin{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  :root, html[data-theme="light"] { --primary:#5B3DF5; --secondary:#141127; --accent:#c9bfff; --primary-fg:#fff;
+    --header-bg:#141127; --header-color:#c9c5dc; --header-link-color:#fff; --breadcrumbs-bg:#221d3d;
+    --link-fg:#5B3DF5; --link-hover-color:#3b2a9e; --button-bg:#5B3DF5; --button-hover-bg:#4a2fe0;
+    --default-button-bg:#221d3d; --default-button-hover-bg:#141127; --selected-row:#ece8ff; }
+  #branding h1 a { display:flex; align-items:center; gap:10px; font-weight:500; }
+  #branding h1 b { font-weight:800; } .logo-mark { width:28px; height:28px; }
+</style>{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}" style="display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:18px">{% include "_logo.html" %}<span>Venu<b>Vault</b> admin</span></a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}{% endblock %}
+{% block nav-global %}<a href="{% url 'dashboard' %}" style="color:#fff;margin-left:12px">← Back to VenuVault</a>{% endblock %}

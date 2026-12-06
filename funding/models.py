@@ -68,6 +68,7 @@ class Purchase(models.Model):
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     cost = models.DecimalField("total cost (£)", max_digits=12, decimal_places=2)
     merchant = models.CharField(max_length=255, blank=True)
+    card_name = models.CharField(max_length=120, blank=True, help_text="Name on the Slash card")
     card_last4 = models.CharField(max_length=4, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     written_off_at = models.DateField(blank=True, null=True)

@@ -20,9 +20,9 @@ class BrokerAdmin(admin.ModelAdmin):
 
 @admin.register(Purchase)
 class PurchaseAdmin(admin.ModelAdmin):
-    list_display = ("purchased_at", "broker", "event_name", "event_date", "quantity", "cost", "status")
+    list_display = ("purchased_at", "broker", "card_name", "card_last4", "event_name", "event_date", "quantity", "cost", "status")
     list_filter = ("status", "broker")
-    search_fields = ("event_name", "zulu_id", "merchant")
+    search_fields = ("event_name", "zulu_id", "merchant", "card_name", "card_last4")
     date_hierarchy = "purchased_at"
 
 

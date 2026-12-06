@@ -1,7 +1,7 @@
 {% if brokers is not None %}
-<form class="filters" method="get">Broker:
-  <select name="broker" onchange="this.form.submit()"><option value="">All</option>
+<form class="filters" method="get">Broker
+  <select name="broker" onchange="this.form.submit()"><option value="">All brokers</option>
   {% for b in brokers %}<option value="{{ b.pk }}" {% if request.GET.broker == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
-  </select>{% if extra %}{{ extra|safe }}{% endif %}
+  </select>{% if request.GET.unmatched %}<input type="hidden" name="unmatched" value="1">{% endif %}
 </form>
 {% endif %}

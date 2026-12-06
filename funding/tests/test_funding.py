@@ -208,5 +208,5 @@ class PageRenderTests(TestCase):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
             self.assertEqual(self.client.get(reverse("sales") + "?unmatched=1").status_code, 200)
         r = self.client.get(reverse("dashboard"))
-        self.assertContains(r, "Broker owes us")  # -£5 loss on the matched sale
+        self.assertContains(r, "Net owed to us by brokers")  # -£15: £5 loss plus £10 paid
         self.assertContains(r, "not yet matched")

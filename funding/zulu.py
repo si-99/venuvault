@@ -71,6 +71,7 @@ def parse_purchase(raw):
         "quantity": int(raw["quantity"]),
         "cost": Decimal(str(raw["amount"])),
         "merchant": raw.get("merchant", ""),
+        "card_name": raw.get("card_name", ""),
         "card_last4": str(raw.get("card_last4", ""))[-4:],
         "refunded": bool(raw.get("refunded", False)),
     }
