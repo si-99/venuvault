@@ -1,0 +1,48 @@
+from django.contrib import admin
+
+from .models import Adjustment, Broker, Payment, Purchase, Sale
+
+
+class RecordedByMixin:
+    def save_model(self, request, obj, form, change):
+        if not obj.recorded_by_id:
+            obj.recorded_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(Broker)
+class BrokerAdmin(admin.ModelAdmin):
+    list_display = ("name", "user", "profit_share_pct", "zulu_ref", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name", "user__username", "zulu_ref")
+    autocomplete_fields = ("user",)
+
+
+@admin.register(Purchase)
+class PurchaseAdmin(admin.ModelAdmin):
+    list_display = ("purchased_at", "broker", "event_name", "event_date", "quantity", "cost", "status")
+    list_filter = ("status", "broker")
+    search_fields = ("event_name", "zulu_id", "merchant")
+    date_hierarchy = "purchased_at"
+
+
+@admin.register(Sale)
+class SaleAdmin(admin.ModelAdmin):
+    list_display = ("sold_at", "broker", "event_name", "quantity", "gross", "fees", "purchase", "payout_received")
+    list_filter = ("broker", "payout_received", ("purchase", admin.EmptyFieldListFilter))
+    search_fields = ("event_name", "zulu_id")
+    autocomplete_fields = ("purchase",)
+    date_hierarchy = "sold_at"
+
+
+@admin.register(Payment)
+class PaymentAdmin(RecordedByMixin, admin.ModelAdmin):
+    list_display = ("paid_on", "broker", "amount", "reference", "note", "recorded_by")
+    list_filter = ("broker",)
+    date_hierarchy = "paid_on"
+
+
+@admin.register(Adjustment)
+class AdjustmentAdmin(RecordedByMixin, admin.ModelAdmin):
+    list_display = ("made_on", "broker", "amount", "reason", "recorded_by")
+    list_filter = ("broker",)

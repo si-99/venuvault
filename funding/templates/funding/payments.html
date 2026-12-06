@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load money %}
+{% block content %}
+<h1>Payments to brokers</h1>
+{% include "funding/_broker_filter.html" %}
+{% if user.is_staff %}<p><a href="{% url 'admin:funding_payment_add' %}">Record a payment</a></p>{% endif %}
+<div class="wrap"><table>
+  <thead><tr><th>Date</th>{% if brokers is not None %}<th>Broker</th>{% endif %}<th>Reference</th><th>Note</th><th class="num">Amount</th></tr></thead>
+  <tbody>{% for p in payments %}
+    <tr><td>{{ p.paid_on|date:"d M Y" }}</td>{% if brokers is not None %}<td>{{ p.broker }}</td>{% endif %}<td>{{ p.reference }}</td><td>{{ p.note }}</td><td class="num">{{ p.amount|gbp }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">No payments yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

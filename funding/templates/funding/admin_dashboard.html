@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load money %}
+{% block content %}
+<h1>All brokers</h1>
+{% include "funding/_tiles.html" with s=total %}
+<h2>By broker</h2>
+<div class="wrap"><table>
+  <thead><tr><th>Broker</th><th class="num">Split</th><th class="num">Capital deployed</th><th class="num">Unsold stock</th>
+    <th class="num">Sales (net)</th><th class="num">Profit</th><th class="num">Broker share</th><th class="num">Our share</th>
+    <th class="num">Paid</th><th class="num">Owed to broker</th><th class="num">Unmatched</th></tr></thead>
+  <tbody>
+  {% for b, s in rows %}
+    <tr><td><a href="{% url 'broker_detail' b.pk %}">{{ b.name }}</a></td><td class="num">{{ b.profit_share_pct|floatformat:"-2" }}%</td>
+      <td class="num">{{ s.capital_deployed|gbp }}</td><td class="num">{{ s.stock_at_cost|gbp }}</td>
+      <td class="num">{{ s.sales_net|gbp }}</td><td class="num {% if s.profit < 0 %}neg{% endif %}">{{ s.profit|gbp }}</td>
+      <td class="num">{{ s.broker_share|gbp }}</td><td class="num">{{ s.our_share|gbp }}</td>
+      <td class="num">{{ s.paid_to_broker|gbp }}</td><td class="num {% if s.owed_to_broker < 0 %}neg{% endif %}">{{ s.owed_to_broker|gbp }}</td>
+      <td class="num">{% if s.unmatched_sales_count %}<a href="{% url 'sales' %}?broker={{ b.pk }}&unmatched=1">{{ s.unmatched_sales_count }}</a>{% else %}0{% endif %}</td></tr>
+  {% empty %}
+    <tr><td colspan="11" class="muted">No brokers yet. Add one in <a href="{% url 'admin:funding_broker_add' %}">Admin</a>.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if rows %}<tfoot><tr><td>Total</td><td></td><td class="num">{{ total.capital_deployed|gbp }}</td><td class="num">{{ total.stock_at_cost|gbp }}</td>
+    <td class="num">{{ total.sales_net|gbp }}</td><td class="num">{{ total.profit|gbp }}</td><td class="num">{{ total.broker_share|gbp }}</td>
+    <td class="num">{{ total.our_share|gbp }}</td><td class="num">{{ total.paid_to_broker|gbp }}</td><td class="num">{{ total.owed_to_broker|gbp }}</td>
+    <td class="num">{{ total.unmatched_sales_count }}</td></tr></tfoot>{% endif %}
+</table></div>
+<p class="muted">Negative "owed to broker" means the broker owes us (losses bigger than their share).</p>
+{% endblock %}

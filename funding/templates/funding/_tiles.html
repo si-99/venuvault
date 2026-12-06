@@ -1,0 +1,15 @@
+{% load money %}
+<div class="tiles">
+  <div class="tile"><div class="label">Capital deployed</div><div class="value">{{ s.capital_deployed|gbp }}</div></div>
+  <div class="tile"><div class="label">Owed on the finance (unsold stock at cost)</div><div class="value">{{ s.stock_at_cost|gbp }}</div></div>
+  <div class="tile"><div class="label">Sales (net of fees)</div><div class="value">{{ s.sales_net|gbp }}</div></div>
+  <div class="tile"><div class="label">Profit</div><div class="value {% if s.profit < 0 %}neg{% endif %}">{{ s.profit|gbp }}</div></div>
+  <div class="tile"><div class="label">Broker share</div><div class="value {% if s.broker_share < 0 %}neg{% endif %}">{{ s.broker_share|gbp }}</div></div>
+  <div class="tile"><div class="label">Our share</div><div class="value">{{ s.our_share|gbp }}</div></div>
+  <div class="tile"><div class="label">Paid to broker</div><div class="value">{{ s.paid_to_broker|gbp }}</div></div>
+  <div class="tile key"><div class="label">{% if s.owed_to_broker < 0 %}Broker owes us{% else %}Still owed to broker{% endif %}</div>
+    <div class="value">{% if s.owed_to_broker < 0 %}{{ s.owed_to_broker|gbp|slice:"1:" }}{% else %}{{ s.owed_to_broker|gbp }}{% endif %}</div></div>
+</div>
+{% if s.unmatched_sales_count %}
+<p class="note">{{ s.unmatched_sales_count }} sale{{ s.unmatched_sales_count|pluralize }} ({{ s.unmatched_sales_net|gbp }}) not yet matched to a purchase, so not counted in profit yet.</p>
+{% endif %}

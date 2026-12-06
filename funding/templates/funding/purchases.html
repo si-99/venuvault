@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load money %}
+{% block content %}
+<h1>Purchases</h1>
+{% include "funding/_broker_filter.html" %}
+<div class="wrap"><table>
+  <thead><tr><th>Date</th>{% if brokers is not None %}<th>Broker</th>{% endif %}<th>Event</th><th>Event date</th><th>Card</th>
+    <th class="num">Qty</th><th class="num">Sold</th><th class="num">Cost</th><th class="num">Unsold at cost</th><th>Status</th></tr></thead>
+  <tbody>{% for p in purchases %}
+    <tr><td>{{ p.purchased_at|date:"d M Y" }}</td>{% if brokers is not None %}<td>{{ p.broker }}</td>{% endif %}<td>{{ p.event_name }}</td>
+      <td>{{ p.event_date|date:"d M Y"|default:"–" }}</td><td>{% if p.card_last4 %}•••• {{ p.card_last4 }}{% endif %}</td>
+      <td class="num">{{ p.quantity }}</td><td class="num">{{ p.quantity_sold }}</td><td class="num">{{ p.cost|gbp }}</td>
+      <td class="num">{{ p.unsold_cost|gbp }}</td><td>{{ p.get_status_display }}</td></tr>
+  {% empty %}<tr><td colspan="10" class="muted">No purchases yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
