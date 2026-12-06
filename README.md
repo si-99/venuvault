@@ -36,18 +36,6 @@ python manage.py runserver
 python manage.py test funding
 ```
 
-## Run locally with Docker (like Alpha)
-
-With Docker Desktop running:
-
-```bash
-docker compose -f docker-compose.local.yml up --build
-docker compose -f docker-compose.local.yml exec web python manage.py seed_demo   # first time only
-```
-
-Open http://127.0.0.1:8001 (port 8001 so it doesn't clash with Alpha). Data lives in PostgreSQL in the
-`venuvault_pgdata` volume.
-
 ## Zulu sync
 
 `python manage.py sync_zulu --days 3` pulls purchases and sales and upserts them by Zulu id. Run it on a
