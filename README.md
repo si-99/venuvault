@@ -31,6 +31,7 @@ export DJANGO_DEBUG=1
 python manage.py migrate
 python manage.py createsuperuser          # the god admin
 python manage.py create_broker alice "Alice Ltd" 50 --zulu-ref Z-ALICE
+python manage.py seed_demo                # optional: sample brokers and data (empty DB only)
 python manage.py runserver
 python manage.py test funding
 ```
