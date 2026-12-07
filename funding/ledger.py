@@ -123,3 +123,21 @@ def fund_year(year, today=None):
     allocations = [(i, money(wf.investor_return * i.commitment / committed) if committed else ZERO) for i in investors]
     return {"settings": fs, "year": year, "fraction": fraction, "waterfall": wf, "deals": deals,
             "investors": allocations, "investor_commitments": committed}
+
+
+def capital_position(rows=None):
+    """Capital available (the fund's committed capital), capital employed (cost of tickets bought and not yet
+    sold or written off, across all partners) and the delta: capital free to deploy. Negative delta = over-deployed."""
+    from decimal import Decimal
+
+    from .models import FundSettings
+
+    if rows is None:
+        rows, _ = book_summary(brokers_with_data())
+    available = FundSettings.load().committed_capital
+    employed = sum((s.stock_at_cost for _, s in rows), ZERO)
+    delta = available - employed
+    utilisation = (employed / available * 100) if available else Decimal("0")
+    by_broker = [(b, s.stock_at_cost, (s.stock_at_cost / available * 100) if available else Decimal("0")) for b, s in rows]
+    return {"available": available, "employed": employed, "delta": delta,
+            "utilisation": utilisation, "bar": min(utilisation, Decimal("100")), "by_broker": by_broker}

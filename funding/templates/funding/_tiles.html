@@ -1,7 +1,7 @@
 {% load money %}
 <div class="tiles">
-  <div class="tile"><div class="label">Capital deployed (all purchases)</div><div class="value">{{ s.capital_deployed|gbp }}</div></div>
-  <div class="tile"><div class="label">Owed on the finance (unsold stock)</div><div class="value">{{ s.stock_at_cost|gbp }}</div></div>
+  <div class="tile"><div class="label">Total bought (at cost)</div><div class="value">{{ s.capital_deployed|gbp }}</div></div>
+  <div class="tile"><div class="label">{% if book %}Capital employed (unsold stock){% else %}Owed on the finance (unsold stock){% endif %}</div><div class="value">{{ s.stock_at_cost|gbp }}</div></div>
   <div class="tile"><div class="label">Sales, net of fees</div><div class="value">{{ s.sales_net|gbp }}</div></div>
   <div class="tile {% if s.profit >= 0 %}good{% endif %}"><div class="label">Revenue (after capital repaid)</div><div class="value {% if s.profit < 0 %}neg{% endif %}">{{ s.profit|gbp }}</div></div>
   <div class="tile"><div class="label">Partner fee</div><div class="value {% if s.broker_share < 0 %}neg{% endif %}">{{ s.broker_share|gbp }}</div></div>

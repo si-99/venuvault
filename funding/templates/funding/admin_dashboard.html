@@ -1,10 +1,46 @@
 {% extends "base.html" %}{% load money %}
 {% block content %}
 <div class="page-head"><div><h1>All brokers</h1><p>{{ rows|length }} active broker{{ rows|length|pluralize }} · combined position</p></div></div>
+{% with c=capital %}
+<div class="capital card">
+  <div class="cap-grid">
+    <div class="cap"><div class="label">Capital available</div><div class="big">{{ c.available|gbp }}</div><div class="sub">Committed capital in the fund</div></div>
+    <div class="cap op">−</div>
+    <div class="cap"><div class="label">Capital employed</div><div class="big">{{ c.employed|gbp }}</div><div class="sub">Tickets bought, not yet sold (at cost)</div></div>
+    <div class="cap op">=</div>
+    <div class="cap delta {% if c.delta < 0 %}over{% endif %}"><div class="label">{% if c.delta < 0 %}Over-deployed by{% else %}Delta: free to deploy{% endif %}</div>
+      <div class="big">{% if c.delta < 0 %}{{ c.delta|gbp|slice:"1:" }}{% else %}{{ c.delta|gbp }}{% endif %}</div><div class="sub">{{ c.utilisation|floatformat:0 }}% of capital employed</div></div>
+  </div>
+  <div class="util" role="img" aria-label="{{ c.utilisation|floatformat:0 }}% of capital employed">
+    {% for b, amount, share in c.by_broker %}{% if amount %}<span style="width:{{ share|floatformat:2 }}%" class="seg seg{{ forloop.counter }}" title="{{ b.name }}: {{ amount|gbp }}"></span>{% endif %}{% endfor %}
+  </div>
+  <div class="legend">
+    {% for b, amount, share in c.by_broker %}<span><i class="seg{{ forloop.counter }}"></i>{{ b.name }} <b>{{ amount|gbp }}</b></span>{% endfor %}
+    <span><i class="free"></i>Free <b>{% if c.delta > 0 %}{{ c.delta|gbp }}{% else %}£0{% endif %}</b></span>
+  </div>
+</div>
+{% endwith %}
+<style>
+  .capital { padding:22px 24px; margin-bottom:20px; }
+  .cap-grid { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; }
+  .cap .label { color:var(--muted); font-size:13px; font-weight:700; }
+  .cap .big { font-size:clamp(26px,3.2vw,38px); font-weight:800; letter-spacing:-.02em; margin:4px 0 2px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .cap .sub { color:var(--muted); font-size:13px; }
+  .cap.op { font-size:28px; font-weight:800; color:var(--muted); }
+  .cap.delta { background:var(--mint-soft); border-radius:12px; padding:12px 16px; } .cap.delta .big { color:var(--mint); }
+  .cap.delta.over { background:var(--coral-soft); } .cap.delta.over .big { color:var(--coral); }
+  .util { display:flex; height:14px; border-radius:999px; background:#e9e7f2; overflow:hidden; margin-top:20px; }
+  .util .seg { height:100%; }
+  .seg1 { background:#5B3DF5; } .seg2 { background:#8b74ff; } .seg3 { background:#3b2a9e; } .seg4 { background:#b9abff; } .seg5 { background:#241a66; }
+  .legend { display:flex; flex-wrap:wrap; gap:18px; margin-top:10px; font-size:13px; color:var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .legend i.free { background:#e9e7f2; } .legend b { color:var(--ink); }
+  @media (max-width:800px) { .cap-grid { grid-template-columns:1fr; } .cap.op { display:none; } }
+</style>
 {% include "funding/_tiles.html" with s=total book=True %}
 <h2>By broker</h2>
 <div class="card wrap"><table>
-  <thead><tr><th>Broker</th><th class="num">Fee</th><th class="num">Capital deployed</th><th class="num">Unsold stock</th>
+  <thead><tr><th>Broker</th><th class="num">Fee</th><th class="num">Total bought</th><th class="num">Capital employed</th>
     <th class="num">Sales (net)</th><th class="num">Revenue</th><th class="num">Partner fee</th><th class="num">To the fund</th>
     <th class="num">Paid</th><th class="num">Owed to partner</th><th class="num">Unmatched</th></tr></thead>
   <tbody>

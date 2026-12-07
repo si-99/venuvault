@@ -263,3 +263,22 @@ class WaterfallTests(TestCase):
         self.assertEqual(w.net_distributable_profit, D("480"))
         self.assertEqual(w.investor_return, D("240"))  # 220 target + half of the 40 above the catch-up band
         self.assertEqual([a for _, a in out["investors"]], [D("180"), D("60")])
+
+
+class CapitalPositionTests(TestCase):
+    def test_available_employed_delta(self):
+        from funding.ledger import capital_position
+        from funding.models import FundSettings
+        fs = FundSettings.load(); fs.committed_capital = D("1000"); fs.save()
+        b = make_broker("Alice", "50")
+        p = Purchase.objects.create(broker=b, event_name="E", quantity=4, cost=D("400"))
+        Sale.objects.create(broker=b, purchase=p, event_name="E", quantity=1, gross=D("150"))
+        Purchase.objects.create(broker=b, event_name="Gone", quantity=1, cost=D("99"), status=Purchase.Status.WRITTEN_OFF)
+        c = capital_position()
+        self.assertEqual((c["available"], c["employed"], c["delta"]), (D("1000"), D("300"), D("700")))
+        self.assertEqual(c["utilisation"], D("30"))
+        admin = User.objects.create_user(username="boss", password="x-strong-pass-123", is_staff=True)
+        self.client.force_login(admin)
+        r = self.client.get(reverse("dashboard"))
+        self.assertContains(r, "Capital available")
+        self.assertContains(r, "£700")

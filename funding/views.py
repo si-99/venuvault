@@ -2,7 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, render
 
-from .ledger import book_summary, brokers_with_data, fund_year, summarise
+from .ledger import book_summary, brokers_with_data, capital_position, fund_year, summarise
 from .models import Broker, FundSettings, Payment, Purchase, Sale
 from .waterfall import projection
 
@@ -30,7 +30,7 @@ def scoped(request, qs):
 def dashboard(request):
     if is_god_admin(request.user):
         rows, total = book_summary(brokers_with_data(Broker.objects.filter(is_active=True)))
-        return render(request, "funding/admin_dashboard.html", {"rows": rows, "total": total})
+        return render(request, "funding/admin_dashboard.html", {"rows": rows, "total": total, "capital": capital_position(rows)})
     broker = own_broker(request.user)
     return _broker_page(request, brokers_with_data(Broker.objects.filter(pk=broker.pk)).get())
 
