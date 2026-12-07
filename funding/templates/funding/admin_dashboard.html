@@ -9,9 +9,9 @@
     <div class="cap"><div class="label">Capital employed</div><div class="big">{{ c.employed|gbp }}</div><div class="sub">Tickets bought, not yet sold (at cost)</div></div>
     <div class="cap op">=</div>
     <div class="cap delta {% if c.delta < 0 %}over{% endif %}"><div class="label">{% if c.delta < 0 %}Over-deployed by{% else %}Delta: free to deploy{% endif %}</div>
-      <div class="big">{% if c.delta < 0 %}{{ c.delta|gbp|slice:"1:" }}{% else %}{{ c.delta|gbp }}{% endif %}</div><div class="sub">{{ c.utilisation|floatformat:0 }}% of capital employed</div></div>
+      <div class="big">{% if c.delta < 0 %}{{ c.delta|gbp|slice:"1:" }}{% else %}{{ c.delta|gbp }}{% endif %}</div><div class="sub">{{ c.utilisation|floatformat:0 }}% of capital in use · {{ c.free_pct|floatformat:0 }}% free</div></div>
   </div>
-  <div class="util" role="img" aria-label="{{ c.utilisation|floatformat:0 }}% of capital employed">
+  <div class="util" role="img" aria-label="{{ c.utilisation|floatformat:0 }}% of capital in use">
     {% for b, amount, share in c.by_broker %}{% if amount %}<span style="width:{{ share|floatformat:2 }}%" class="seg seg{{ forloop.counter }}" title="{{ b.name }}: {{ amount|gbp }}"></span>{% endif %}{% endfor %}
   </div>
   <div class="legend">

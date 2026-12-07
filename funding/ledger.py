@@ -140,4 +140,4 @@ def capital_position(rows=None):
     utilisation = (employed / available * 100) if available else Decimal("0")
     by_broker = [(b, s.stock_at_cost, (s.stock_at_cost / available * 100) if available else Decimal("0")) for b, s in rows]
     return {"available": available, "employed": employed, "delta": delta,
-            "utilisation": utilisation, "bar": min(utilisation, Decimal("100")), "by_broker": by_broker}
+            "utilisation": utilisation, "free_pct": max(Decimal("100") - utilisation, Decimal("0")), "bar": min(utilisation, Decimal("100")), "by_broker": by_broker}
