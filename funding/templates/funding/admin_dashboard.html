@@ -4,9 +4,9 @@
 {% include "funding/_tiles.html" with s=total book=True %}
 <h2>By broker</h2>
 <div class="card wrap"><table>
-  <thead><tr><th>Broker</th><th class="num">Split</th><th class="num">Capital deployed</th><th class="num">Unsold stock</th>
-    <th class="num">Sales (net)</th><th class="num">Profit</th><th class="num">Broker share</th><th class="num">Our share</th>
-    <th class="num">Paid</th><th class="num">Owed to broker</th><th class="num">Unmatched</th></tr></thead>
+  <thead><tr><th>Broker</th><th class="num">Fee</th><th class="num">Capital deployed</th><th class="num">Unsold stock</th>
+    <th class="num">Sales (net)</th><th class="num">Revenue</th><th class="num">Partner fee</th><th class="num">To the fund</th>
+    <th class="num">Paid</th><th class="num">Owed to partner</th><th class="num">Unmatched</th></tr></thead>
   <tbody>
   {% for b, s in rows %}
     <tr><td><a class="broker-link" href="{% url 'broker_detail' b.pk %}">{{ b.name }}</a></td><td class="num"><span class="pill info">{{ b.profit_share_pct|floatformat:"-2" }}%</span></td>
@@ -24,5 +24,5 @@
     <td class="num">{{ total.our_share|gbp }}</td><td class="num">{{ total.paid_to_broker|gbp }}</td><td class="num">{{ total.owed_to_broker|gbp }}</td>
     <td class="num">{{ total.unmatched_sales_count }}</td></tr></tfoot>{% endif %}
 </table></div>
-<p class="foot">A negative "owed to broker" means the broker owes us, because their losses are bigger than their share.</p>
+<p class="foot">A negative "owed to partner" means the partner owes the fund. Losses are netted into revenue, so partners share them at their fee %.</p>
 {% endblock %}

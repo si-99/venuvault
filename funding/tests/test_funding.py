@@ -56,14 +56,14 @@ class LedgerTests(TestCase):
         self.assertEqual(s.broker_share, D("30"))
         self.assertEqual(s.our_share, D("70"))
 
-    def test_broker_covers_loss_in_full(self):
+    def test_loss_is_netted_and_shared_at_the_partner_fee(self):
         p = Purchase.objects.create(broker=self.b, event_name="Flop", quantity=4, cost=D("400"))
         Sale.objects.create(broker=self.b, purchase=p, event_name="Flop", quantity=4, gross=D("300"))
         s = summary_for(self.b)
         self.assertEqual(s.profit, D("-100"))
-        self.assertEqual(s.broker_share, D("-100"))
-        self.assertEqual(s.our_share, D("0"))
-        self.assertEqual(s.owed_to_broker, D("-100"))
+        self.assertEqual(s.broker_share, D("-50"))
+        self.assertEqual(s.our_share, D("-50"))
+        self.assertEqual(s.owed_to_broker, D("-50"))
 
     def test_part_sold_then_written_off(self):
         p = Purchase.objects.create(broker=self.b, event_name="Cup", quantity=4, cost=D("400"))
@@ -77,8 +77,8 @@ class LedgerTests(TestCase):
         self.assertEqual(s.stock_at_cost, D("0"))
         self.assertEqual(s.written_off, D("200"))
         self.assertEqual(s.profit, D("100"))
-        self.assertEqual(s.broker_share, D("-50"))  # 150 share minus the full 200 write-off
-        self.assertEqual(s.our_share, D("150"))
+        self.assertEqual(s.broker_share, D("50"))   # 150 fee less half the 200 write-off
+        self.assertEqual(s.our_share, D("50"))
 
     def test_refunded_purchase_ignored(self):
         Purchase.objects.create(broker=self.b, event_name="X", quantity=1, cost=D("99"), status=Purchase.Status.REFUNDED)
@@ -207,6 +207,59 @@ class PageRenderTests(TestCase):
             for name in ("dashboard", "purchases", "sales", "payments"):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
             self.assertEqual(self.client.get(reverse("sales") + "?unmatched=1").status_code, 200)
+        self.assertEqual(self.client.get(reverse("fund")).status_code, 200)
         r = self.client.get(reverse("dashboard"))
-        self.assertContains(r, "Net owed to us by brokers")  # -£15: £5 loss plus £10 paid
+        self.assertContains(r, "Net owed to the fund by partners")  # -£12.50: half the £5 loss plus £10 paid
         self.assertContains(r, "not yet matched")
+
+
+class WaterfallTests(TestCase):
+    """Checked against VenuVault_Fund_Waterfall.xlsx and its explanatory notes (base case, US$10m fund)."""
+
+    def terms(self):
+        from funding.waterfall import Terms
+        return Terms(committed_capital=D("10000000"), setup_costs=D("100000"))
+
+    def test_base_case_year_1_3_5(self):
+        from funding.waterfall import projection
+        m = D("1000000")
+        y1, y3, y5 = (projection(self.terms(), 30, 3, n) for n in (1, 3, 5))
+        self.assertEqual([y1.gross_revenue / m, y1.partner_fee / m, y1.admin_charges / m, y1.setup_costs / m,
+                          y1.net_distributable_profit / m, y1.investor_return / m, y1.pbmf / m],
+                         [D("9"), D("4.5"), D("0.2"), D("0.1"), D("4.2"), D("2.2"), D("2")])
+        self.assertEqual((y3.net_distributable_profit / m, y3.pbmf / m), (D("12.9"), D("6.3")))
+        self.assertEqual((y5.net_distributable_profit / m, y5.pbmf / m), (D("21.5"), D("10.5")))
+
+    def test_scenarios_from_the_notes(self):
+        from funding.waterfall import projection
+        cases = {15: ("19.5", "0"), 20: ("22.0", "0.5"), 35: ("24.8", "2.5"), 40: ("28.5", "2.85")}
+        for roi, (inv_pct, pbmf) in cases.items():
+            y1 = projection(self.terms(), roi, 3, 1)
+            self.assertEqual(round(y1.investor_return_pct, 1), D(inv_pct), roi)
+            self.assertLess(abs(y1.pbmf / D("1000000") - D(pbmf)), D("0.03"), roi)  # notes round PBMF
+
+    def test_bands_above_the_cap(self):
+        from funding.waterfall import Terms, compute
+        w = compute(Terms(committed_capital=D("100")), gross_revenue=D("204"))  # 102 after fee, 100 NDP
+        self.assertEqual(w.net_distributable_profit, D("100"))
+        self.assertEqual(w.tier1_management, D("22"))
+        self.assertEqual(w.tier2_shared, D("44"))
+        self.assertEqual(w.tier3_management, D("12"))
+        self.assertEqual(w.investor_return, D("44"))
+        self.assertEqual(w.pbmf, D("56"))
+
+    def test_fund_year_uses_actual_partner_fees_and_investor_pro_rata(self):
+        from funding.ledger import fund_year
+        from funding.models import FundSettings, Investor
+        fs = FundSettings.load(); fs.committed_capital = D("1000"); fs.setup_costs = D("0"); fs.save()
+        Investor.objects.create(name="A", feeder="us_lp", commitment=D("750"))
+        Investor.objects.create(name="B", feeder="cayman", commitment=D("250"))
+        b = make_broker("Alice", "50")
+        p = Purchase.objects.create(broker=b, event_name="E", quantity=1, cost=D("1000"), purchased_at=timezone.make_aware(timezone.datetime(2026, 1, 5)))
+        Sale.objects.create(broker=b, purchase=p, event_name="E", quantity=1, gross=D("2000"), sold_at=timezone.make_aware(timezone.datetime(2026, 3, 1)))
+        out = fund_year(2026, today=timezone.datetime(2026, 12, 31).date())
+        w = out["waterfall"]
+        self.assertEqual((w.gross_revenue, w.partner_fee, w.admin_charges), (D("1000"), D("500"), D("20")))
+        self.assertEqual(w.net_distributable_profit, D("480"))
+        self.assertEqual(w.investor_return, D("240"))  # 220 target + half of the 40 above the catch-up band
+        self.assertEqual([a for _, a in out["investors"]], [D("180"), D("60")])

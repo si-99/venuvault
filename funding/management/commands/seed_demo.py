@@ -1,64 +1,101 @@
-"""Fill an EMPTY database with sample brokers and data so the dashboards can be seen. Never run in production."""
-from datetime import timedelta
+"""Fill an EMPTY database with a sample fund year so the dashboards can be seen. Never run in production.
+
+Sample fund: £1,000,000 committed by five investors through the two feeders, flipped three times in 2026
+(Jan-Apr, May-Aug, Sep-Dec) by three broker partners on a 50% partner fee, at roughly 30% revenue per flip.
+"""
+from datetime import date, datetime, time
 from decimal import Decimal as D
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from funding.models import Adjustment, Broker, Payment, Purchase, Sale
+from funding.models import Broker, FundSettings, Investor, Payment, Purchase, Sale
 
 PASSWORD = "demo-pass-2026"
 
-# broker: (username, share %, [(event, days ago bought, qty, cost, [(days ago sold, qty, gross, fees)], status)])
-DATA = {
-    "Jordan Tickets": ("jordan", "50", [
-        ("Champions League Final", 60, 8, "6400", [(30, 4, "5200", "390"), (20, 4, "5600", "420")], "active"),
-        ("Wembley Summer Concert", 45, 12, "3600", [(15, 6, "2700", "200")], "active"),
-        ("F1 British Grand Prix", 40, 6, "4200", [(10, 6, "6100", "460")], "active"),
-        ("Six Nations: England v France", 25, 10, "2500", [], "active"),
-    ]),
-    "Priya Events": ("priya", "40", [
-        ("FA Cup Final", 55, 10, "5000", [(25, 10, "7400", "550")], "active"),
-        ("Boxing: Heavyweight Title", 35, 4, "2800", [(12, 4, "2400", "180")], "active"),
-        ("Arena Comedy Night", 50, 20, "1200", [(30, 8, "520", "40")], "written_off"),
-        ("Wimbledon Day 9", 20, 6, "3000", [(5, 2, "1500", "110")], "active"),
-    ]),
-    "Marcus Resale": ("marcus", "60", [
-        ("Premier League Derby", 30, 6, "1800", [(14, 6, "2900", "220")], "active"),
-        ("Festival Weekend Pass", 28, 10, "2500", [(8, 5, "1600", "120")], "active"),
-    ]),
+BROKERS = {  # username: (name, card last 4)
+    "jordan": ("Jordan Tickets", "4137"),
+    "priya": ("Priya Events", "4174"),
+    "marcus": ("Marcus Resale", "4211"),
 }
-PAYMENTS = {"jordan": [(18, "2000", "BACS 0412"), (6, "500", "BACS 0419")], "priya": [(10, "500", "BACS 0415")], "marcus": []}
+
+INVESTORS = [
+    ("Northgate Capital LP", "us_lp", "300000", date(2026, 1, 2)),
+    ("Meridian Family Office", "cayman", "250000", date(2026, 1, 2)),
+    ("Bluewater Endowment", "cayman", "200000", date(2026, 1, 2)),
+    ("Alvarez Family Trust", "us_lp", "150000", date(2026, 1, 2)),
+    ("Kestrel Partners", "us_lp", "100000", date(2026, 1, 2)),
+]
+
+# (broker, event, bought on, event date, qty, cost, [(sold on, qty, sale price, Tixstock fees)], status)
+DEALS = [
+    # Flip 1: Jan-Apr
+    ("jordan", "Six Nations: England v Ireland", date(2026, 1, 8), date(2026, 3, 14), 120, "180000", [(date(2026, 2, 20), 70, "142000", "7100"), (date(2026, 3, 10), 50, "104000", "5200")], "active"),
+    ("jordan", "Arena Pop Tour, London", date(2026, 1, 15), date(2026, 4, 2), 200, "160000", [(date(2026, 3, 25), 200, "222000", "11100")], "active"),
+    ("priya", "Carabao Cup Final", date(2026, 1, 12), date(2026, 3, 22), 150, "195000", [(date(2026, 3, 15), 150, "262000", "13100")], "active"),
+    ("priya", "Snooker Masters Final", date(2026, 1, 20), date(2026, 2, 15), 90, "135000", [(date(2026, 2, 12), 90, "177000", "8850")], "active"),
+    ("marcus", "Cheltenham Gold Cup Day", date(2026, 1, 25), date(2026, 3, 13), 110, "170000", [(date(2026, 3, 6), 110, "230000", "11500")], "active"),
+    ("marcus", "Indie Rock Weekender", date(2026, 2, 2), date(2026, 4, 18), 160, "160000", [(date(2026, 4, 10), 160, "150000", "7500")], "active"),  # a loss
+    # Flip 2: May-Aug
+    ("jordan", "FA Cup Final", date(2026, 5, 4), date(2026, 5, 16), 140, "210000", [(date(2026, 5, 14), 140, "290000", "14500")], "active"),
+    ("jordan", "Stadium Summer Concert", date(2026, 5, 12), date(2026, 7, 4), 220, "176000", [(date(2026, 6, 25), 220, "238000", "11900")], "active"),
+    ("priya", "Wimbledon Men's Final", date(2026, 5, 6), date(2026, 7, 12), 60, "190000", [(date(2026, 7, 8), 60, "262000", "13100")], "active"),
+    ("priya", "Arena Comedy Night", date(2026, 5, 20), date(2026, 7, 30), 300, "120000", [(date(2026, 7, 25), 180, "96000", "4800")], "written_off"),
+    ("marcus", "F1 British Grand Prix", date(2026, 5, 15), date(2026, 7, 5), 130, "182000", [(date(2026, 6, 30), 130, "251000", "12550")], "active"),
+    ("marcus", "Festival Weekend Pass", date(2026, 5, 28), date(2026, 8, 22), 250, "125000", [(date(2026, 8, 15), 250, "168000", "8400")], "active"),
+    # Flip 3: Sep-Dec (some stock still unsold)
+    ("jordan", "Champions League Group Night", date(2026, 9, 3), date(2026, 11, 4), 150, "195000", [(date(2026, 10, 30), 150, "268000", "13400")], "active"),
+    ("jordan", "Six Nations: England v France", date(2026, 10, 20), date(2027, 3, 13), 120, "174000", [(date(2026, 11, 28), 40, "80000", "4000")], "active"),
+    ("priya", "Boxing: Heavyweight Title", date(2026, 9, 10), date(2026, 11, 21), 80, "200000", [(date(2026, 11, 15), 80, "272000", "13600")], "active"),
+    ("priya", "Christmas Arena Show", date(2026, 10, 1), date(2026, 12, 20), 260, "130000", [(date(2026, 11, 20), 160, "118000", "5900")], "active"),
+    ("marcus", "Premier League Derby", date(2026, 9, 14), date(2026, 10, 25), 120, "168000", [(date(2026, 10, 20), 120, "232000", "11600")], "active"),
+    ("marcus", "New Year's Eve Fireworks", date(2026, 10, 15), date(2026, 12, 31), 400, "140000", [(date(2026, 11, 30), 150, "84000", "4200")], "active"),
+]
+
+PAYMENTS = [  # partner fees paid after flips 1 and 2
+    ("jordan", date(2026, 4, 30), "62850", "BACS 0430-J"), ("priya", date(2026, 4, 30), "52975", "BACS 0430-P"),
+    ("marcus", date(2026, 4, 30), "15500", "BACS 0430-M"),
+    ("jordan", date(2026, 8, 31), "62800", "BACS 0831-J"), ("priya", date(2026, 8, 31), "8000", "BACS 0831-P"),
+    ("marcus", date(2026, 8, 31), "51025", "BACS 0831-M"),
+]
+
+
+def at_noon(d):
+    return timezone.make_aware(datetime.combine(d, time(12)))
 
 
 class Command(BaseCommand):
-    help = "Load sample brokers, purchases, sales and payments into an empty database."
+    help = "Load a sample fund year (investors, broker partners, purchases, sales, payments) into an empty database."
 
     def handle(self, *args, **opts):
         if Broker.objects.exists():
             raise CommandError("Database already has brokers; seed_demo only runs on an empty database.")
-        now = timezone.now()
         User = get_user_model()
         User.objects.create_superuser("admin", "", PASSWORD, first_name="God", last_name="Admin")
-        card = 4100
-        for name, (username, pct, purchases) in DATA.items():
+        fs = FundSettings.load()
+        fs.name, fs.committed_capital, fs.setup_costs, fs.first_year = "VenuVault master fund (sample)", D("1000000"), D("10000"), 2026
+        fs.save()
+        for name, feeder, amount, on in INVESTORS:
+            Investor.objects.create(name=name, feeder=feeder, commitment=D(amount), subscribed_on=on)
+
+        brokers = {}
+        for username, (name, _) in BROKERS.items():
             user = User.objects.create_user(username, "", PASSWORD, first_name=name)
-            broker = Broker.objects.create(user=user, name=name, profit_share_pct=D(pct), zulu_ref=f"Z-{username.upper()}")
-            card += 37
-            for event, bought, qty, cost, sales, status in purchases:
-                p = Purchase.objects.create(
-                    broker=broker, event_name=event, purchased_at=now - timedelta(days=bought),
-                    event_date=(now + timedelta(days=30 - bought)).date(), quantity=qty, cost=D(cost),
-                    merchant="Ticket office", card_name=f"VV {username.upper()}", card_last4=str(card), status=status,
-                )
-                for sold, sqty, gross, fees in sales:
-                    Sale.objects.create(broker=broker, purchase=p, event_name=event, sold_at=now - timedelta(days=sold),
-                                        quantity=sqty, gross=D(gross), fees=D(fees), payout_received=sold > 7)
-            for days, amount, ref in PAYMENTS[username]:
-                Payment.objects.create(broker=broker, paid_on=(now - timedelta(days=days)).date(), amount=D(amount), reference=ref)
-        marcus = Broker.objects.get(user__username="marcus")
-        Sale.objects.create(broker=marcus, event_name="Premier League Derby", sold_at=now - timedelta(days=2),
-                            quantity=2, gross=D("950"), fees=D("70"))  # unmatched: shows the review queue
-        Adjustment.objects.create(broker=Broker.objects.get(user__username="priya"), amount=D("-45"), reason="Card fee on refund")
+            brokers[username] = Broker.objects.create(user=user, name=name, profit_share_pct=D("50"), zulu_ref=f"Z-{username.upper()}")
+
+        for username, event, bought, event_date, qty, cost, sales, status in DEALS:
+            p = Purchase.objects.create(
+                broker=brokers[username], event_name=event, purchased_at=at_noon(bought), event_date=event_date,
+                quantity=qty, cost=D(cost), merchant="Ticket office", card_name=f"VV {username.upper()}",
+                card_last4=BROKERS[username][1], status=status,
+                written_off_at=event_date if status == "written_off" else None,
+            )
+            for sold, sqty, gross, fees in sales:
+                Sale.objects.create(broker=brokers[username], purchase=p, event_name=event, sold_at=at_noon(sold),
+                                    quantity=sqty, gross=D(gross), fees=D(fees), payout_received=sold < date(2026, 11, 30))
+        Sale.objects.create(broker=brokers["marcus"], event_name="Premier League Derby", sold_at=at_noon(date(2026, 12, 3)),
+                            quantity=4, gross=D("7600"), fees=D("380"))  # unmatched: shows the review queue
+        for username, on, amount, ref in PAYMENTS:
+            Payment.objects.create(broker=brokers[username], paid_on=on, amount=D(amount), reference=ref, note="Partner fee")
         self.stdout.write(self.style.SUCCESS(f"Demo loaded. Log in as admin, jordan, priya or marcus with password {PASSWORD}"))

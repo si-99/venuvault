@@ -3,7 +3,7 @@ from dataclasses import dataclass, fields
 
 from django.db.models import Prefetch
 
-from .models import ZERO, Broker, Purchase, Sale
+from .models import ZERO, Broker, Purchase, Sale, money
 
 
 @dataclass
@@ -54,7 +54,9 @@ def summarise(broker):
             loss = p.unsold_cost
             s.written_off += loss
             s.profit -= loss
-            s.broker_share -= loss  # brokers cover losses in full
+            partner_part = money(loss * broker.profit_share_pct / 100)  # losses are netted into revenue
+            s.broker_share -= partner_part
+            s.our_share -= loss - partner_part
         else:
             s.stock_at_cost += p.unsold_cost
 
@@ -80,3 +82,44 @@ def book_summary(brokers):
     rows = [(b, summarise(b)) for b in brokers]
     total = sum((s for _, s in rows), Summary())
     return rows, total
+
+
+def fund_year(year, today=None):
+    """Actual revenue and partner fees for one financial year (1 Jan - 31 Dec), run through the fund waterfall."""
+    from datetime import date
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from .models import FundSettings, Investor
+    from .waterfall import compute
+
+    fs = FundSettings.load()
+    today = today or timezone.localdate()
+    start, end = date(year, 1, 1), date(year, 12, 31)
+    if today < start:
+        fraction = Decimal("0")
+    elif today >= end:
+        fraction = Decimal("1")
+    else:
+        fraction = Decimal((today - start).days + 1) / Decimal((end - start).days + 1)
+
+    revenue = partner_fees = ZERO
+    deals = 0
+    for sale in Sale.objects.filter(purchase__isnull=False, sold_at__year=year).select_related("purchase", "broker"):
+        revenue += sale.profit
+        partner_fees += sale.broker_share
+        deals += 1
+    for p in Purchase.objects.filter(status=Purchase.Status.WRITTEN_OFF).select_related("broker").prefetch_related("sales"):
+        when = p.written_off_at or timezone.localtime(p.purchased_at).date()
+        if when.year == year:
+            loss = p.unsold_cost
+            revenue -= loss
+            partner_fees -= money(loss * p.broker.profit_share_pct / 100)
+
+    wf = compute(fs.terms(), revenue, years=fraction or Decimal("1"), include_setup=(year == fs.first_year), partner_fee=partner_fees)
+    investors = list(Investor.objects.all())
+    committed = sum((i.commitment for i in investors), ZERO)
+    allocations = [(i, money(wf.investor_return * i.commitment / committed) if committed else ZERO) for i in investors]
+    return {"settings": fs, "year": year, "fraction": fraction, "waterfall": wf, "deals": deals,
+            "investors": allocations, "investor_commitments": committed}

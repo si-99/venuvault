@@ -6,19 +6,24 @@ share, and what each broker is owed. It is not an accounting system.
 
 Data comes from **Zulu** (our POS), the single API source for card purchases and Tixstock sales.
 
-## Money rules
+## Money rules (fund documents, 20-23 Nov 2026)
 
-- Each sale repays the card cost of the tickets it used; the rest is profit.
-- Profit is split by the broker's own percentage (set per broker in Admin).
-- Tixstock pays us; we pay brokers. Payments are recorded in **Payments**.
-- No fee or interest on the capital.
-- Brokers cover losses in full: a sale below cost, or unsold stock written off, comes off their share.
-- **Still owed to broker** = broker share + adjustments − payments. Negative means the broker owes us.
-- Amounts display in whole pounds (£22,000) and are stored to the penny.
+- Investors subscribe through two feeders (US partnership; Cayman company) into the Cayman master fund,
+  which finances the ticket purchases. VenuVault is the manager and approves each deal.
+- Tixstock distributes the tickets; TXpay settles the sales to the fund.
+- Each sale repays the fund's capital first. What is left is **revenue**, net of losses.
+- **Broker partner fee**: 50% of revenue (set per partner in Admin, default 50%). Losses are netted into
+  revenue, so they are shared at the same %. We pay partners; payments are recorded in **Payments**.
+- **Fund waterfall** (the Fund page, annual): revenue − partner fees − fund admin charges (2% p.a. of
+  committed capital) − one-off setup costs (first year only) = net distributable profit. Then, against
+  committed capital per year: first 22% to investors; next 22% to management; 50/50 until investors have 44%;
+  the rest to management. No fixed management fee. Terms are editable in Admin → Fund settings.
+- Investors share their return pro rata to commitment.
+- Amounts display in whole pounds (£22,000) and are stored to the penny. The fund documents are in US$.
 
 ## Who sees what
 
-- **God admin** (any staff user): all brokers, combined totals, a row per broker, and Admin for
+- **God admin** (any staff user): all brokers, combined totals, a row per broker, the Fund waterfall page, and Admin for
   setup, payments, adjustments, write-offs and matching sales to purchases.
 - **Broker**: their own dashboard, purchases, sales and payments only.
 

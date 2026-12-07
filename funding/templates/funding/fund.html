@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% load money %}
+{% block content %}
+{% with w=waterfall s=settings %}
+<div class="page-head"><div><h1>Fund waterfall · {{ year }}</h1>
+  <p>{% if fraction < 1 %}Year to date ({{ fraction_pct|floatformat:0 }}% of the year){% else %}Full financial year{% endif %} · committed capital {{ s.committed_capital|gbp }} · {{ deals }} sale{{ deals|pluralize }} counted</p></div>
+  <form class="filters" method="get">Year <select name="year" onchange="this.form.submit()">
+    <option {% if year == 2026 %}selected{% endif %}>2026</option><option {% if year == 2027 %}selected{% endif %}>2027</option><option {% if year == 2028 %}selected{% endif %}>2028</option></select></form></div>
+
+<div class="tiles">
+  <div class="tile"><div class="label">Revenue (sales less capital, net of losses)</div><div class="value">{{ w.gross_revenue|gbp }}</div></div>
+  <div class="tile"><div class="label">Net distributable profit</div><div class="value {% if w.net_distributable_profit < 0 %}neg{% endif %}">{{ w.net_distributable_profit|gbp }}</div></div>
+  <div class="tile key"><div class="label">To investors · {{ w.investor_return_pct|pct1 }} p.a.</div><div class="value">{{ w.investor_return|gbp }}</div></div>
+  <div class="tile"><div class="label">Performance fees to management (PBMF)</div><div class="value">{{ w.pbmf|gbp }}</div></div>
+</div>
+{% if w.surplus < 0 %}<div class="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+<span>Profit is {{ w.surplus|gbp|slice:"1:" }} short of the investors' {{ s.investor_target_pct|floatformat:"-1" }}% target so far, so investors receive all of it and management receives nothing.</span></div>{% endif %}
+
+<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start" class="fund-grid">
+<div>
+<h2>Waterfall, in payment order</h2>
+<div class="card wrap"><table>
+  <tbody>
+    <tr><td>Revenue from the flips <span class="muted">(sale proceeds less capital, net of losses)</span></td><td class="num">{{ w.gross_revenue|gbp }}</td></tr>
+    <tr><td>Broker partner fees <span class="muted">({{ s.partner_fee_pct|floatformat:"-1" }}% of revenue, off the top)</span></td><td class="num">{{ w.partner_fee|neg_gbp }}</td></tr>
+    <tr><td>Fund admin charges <span class="muted">({{ s.admin_charge_pct|floatformat:"-1" }}% p.a. of capital{% if fraction < 1 %}, to date{% endif %})</span></td><td class="num">{{ w.admin_charges|neg_gbp }}</td></tr>
+    <tr><td>One-off setup costs <span class="muted">({{ s.first_year }} only)</span></td><td class="num">{{ w.setup_costs|neg_gbp }}</td></tr>
+    <tr style="font-weight:800"><td>Net distributable profit</td><td class="num">{{ w.net_distributable_profit|gbp }}</td></tr>
+    <tr><td>1 · Investors first {{ s.investor_target_pct|floatformat:"-1" }}% <span class="muted">(target {{ w.investor_target|gbp }})</span></td><td class="num">{% if w.net_distributable_profit < w.investor_target %}{{ w.net_distributable_profit|gbp }}{% else %}{{ w.investor_target|gbp }}{% endif %}</td></tr>
+    <tr><td>2 · Management catch-up, next {{ s.catch_up_pct|floatformat:"-1" }}%</td><td class="num">{{ w.tier1_management|gbp }}</td></tr>
+    <tr><td>3 · Shared {{ s.investor_share_above_band_pct|floatformat:"-1" }}/{{ s.investor_share_above_band_pct|floatformat:"-1" }} until investors reach {{ s.investor_cap_pct|floatformat:"-1" }}% <span class="muted">(investors {{ w.tier2_investors|gbp }} · management {{ w.tier2_management|gbp }})</span></td><td class="num">{{ w.tier2_shared|gbp }}</td></tr>
+    <tr><td>4 · Above the cap, to management</td><td class="num">{{ w.tier3_management|gbp }}</td></tr>
+  </tbody>
+  <tfoot>
+    <tr><td>Total to investors · {{ w.investor_return_pct|pct1 }} p.a.</td><td class="num">{{ w.investor_return|gbp }}</td></tr>
+    <tr><td>Total to management (PBMF)</td><td class="num">{{ w.pbmf|gbp }}</td></tr>
+  </tfoot>
+</table></div>
+<p class="foot">There is no fixed management fee: management is paid only from profit above the investors' {{ s.investor_target_pct|floatformat:"-1" }}%. Profit is paid out annually; year-to-date figures are indicative.</p>
+</div>
+<div>
+<h2>Investors</h2>
+<div class="card wrap"><table>
+  <thead><tr><th>Investor</th><th>Feeder</th><th class="num">Commitment</th><th class="num">Share of return</th></tr></thead>
+  <tbody>{% for inv, amount in investors %}
+    <tr><td><b>{{ inv.name }}</b></td><td><span class="pill {% if inv.feeder == 'us_lp' %}info{% else %}ok{% endif %}">{% if inv.feeder == 'us_lp' %}US feeder{% else %}Cayman feeder{% endif %}</span></td>
+      <td class="num">{{ inv.commitment|gbp }}</td><td class="num">{{ amount|gbp }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">No investors yet. Add them in <a href="{% url 'admin:funding_investor_add' %}">Admin</a>.</td></tr>{% endfor %}</tbody>
+  {% if investors %}<tfoot><tr><td colspan="2">Total</td><td class="num">{{ investor_commitments|gbp }}</td><td class="num">{{ w.investor_return|gbp }}</td></tr></tfoot>{% endif %}
+</table></div>
+<p class="foot">Investors share their return pro rata to commitment. Both feeders invest everything into the master fund.</p>
+</div>
+</div>
+
+<h2>Projection on the fund terms</h2>
+<div class="card wrap"><table>
+  <thead><tr><th>{{ s.roi_per_flip_pct|floatformat:"-1" }}% per flip × {{ s.flips_per_year|floatformat:"-1" }} flips a year on {{ s.committed_capital|gbp }}</th><th class="num">Year 1</th><th class="num">Year 3 (cumulative)</th><th class="num">Year 5 (cumulative)</th></tr></thead>
+  <tbody>
+    <tr><td>Revenue</td>{% for n, p in projection %}<td class="num">{{ p.gross_revenue|gbp }}</td>{% endfor %}</tr>
+    <tr><td>Broker partner fees</td>{% for n, p in projection %}<td class="num">{{ p.partner_fee|neg_gbp }}</td>{% endfor %}</tr>
+    <tr><td>Fund admin charges</td>{% for n, p in projection %}<td class="num">{{ p.admin_charges|neg_gbp }}</td>{% endfor %}</tr>
+    <tr><td>Setup costs (Year 1 only)</td>{% for n, p in projection %}<td class="num">{{ p.setup_costs|neg_gbp }}</td>{% endfor %}</tr>
+    <tr style="font-weight:800"><td>Net distributable profit</td>{% for n, p in projection %}<td class="num">{{ p.net_distributable_profit|gbp }}</td>{% endfor %}</tr>
+    <tr><td>To investors</td>{% for n, p in projection %}<td class="num">{{ p.investor_return|gbp }} <span class="muted">({{ p.investor_return_pct|pct1 }})</span></td>{% endfor %}</tr>
+    <tr><td>To management (PBMF)</td>{% for n, p in projection %}<td class="num">{{ p.pbmf|gbp }}</td>{% endfor %}</tr>
+  </tbody>
+</table></div>
+<p class="foot">Illustrative, not a forecast. Change the terms in <a href="{% url 'admin:funding_fundsettings_change' 1 %}">Admin → Fund settings</a>. Fund documents are in US$; this demo shows £.</p>
+<style>@media (max-width:900px){.fund-grid{grid-template-columns:1fr!important}}</style>
+{% endwith %}
+{% endblock %}

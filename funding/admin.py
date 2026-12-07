@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Adjustment, Broker, Payment, Purchase, Sale
+from .models import Adjustment, Broker, FundSettings, Investor, Payment, Purchase, Sale
 
 
 class RecordedByMixin:
@@ -46,3 +46,25 @@ class PaymentAdmin(RecordedByMixin, admin.ModelAdmin):
 class AdjustmentAdmin(RecordedByMixin, admin.ModelAdmin):
     list_display = ("made_on", "broker", "amount", "reason", "recorded_by")
     list_filter = ("broker",)
+
+
+@admin.register(FundSettings)
+class FundSettingsAdmin(admin.ModelAdmin):
+    fieldsets = (
+        (None, {"fields": ("name", "committed_capital", "first_year")}),
+        ("Costs", {"fields": ("admin_charge_pct", "setup_costs", "partner_fee_pct")}),
+        ("Profit waterfall", {"fields": ("investor_target_pct", "catch_up_pct", "investor_share_above_band_pct", "investor_cap_pct")}),
+        ("Projection", {"fields": ("roi_per_flip_pct", "flips_per_year")}),
+    )
+
+    def has_add_permission(self, request):
+        return not FundSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Investor)
+class InvestorAdmin(admin.ModelAdmin):
+    list_display = ("name", "feeder", "commitment", "subscribed_on")
+    list_filter = ("feeder",)

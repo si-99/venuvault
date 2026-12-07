@@ -1,12 +1,12 @@
 """Funding ledger.
 
-Money rules (agreed Dec 2026):
-- We front the capital; brokers buy on our Slash cards.
-- Tixstock pays us; we pay each broker their share.
-- Each sale repays the cost of the tickets it used, then any profit is split
-  by the broker's own percentage.
-- No fee or interest on the capital.
-- Brokers cover losses in full (sales below cost and unsold stock written off).
+Money rules, per the VenuVault fund documents (20-23 Nov 2026):
+- The master fund finances ticket purchases on our Slash cards; broker partners source the tickets.
+- Tixstock distributes the tickets and TXpay settles the sales to the fund; we pay each broker partner.
+- Each sale repays the fund's capital first; what is left is revenue (net of losses).
+- Broker partners receive their partner fee (50% of revenue by default); the rest goes to the fund.
+- Losses are netted into revenue, so they are shared at the same split.
+- The fund's own waterfall (admin charges, setup costs, investor and management tiers) is in waterfall.py.
 """
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -28,11 +28,12 @@ class Broker(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="broker")
     name = models.CharField(max_length=120)
     profit_share_pct = models.DecimalField(
-        "broker profit share %",
+        "partner fee % of revenue",
         max_digits=5,
         decimal_places=2,
+        default=Decimal("50"),
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        help_text="Broker's share of profit on each sale. We keep the rest.",
+        help_text="Broker partner's share of revenue (sale proceeds less capital, net of losses). Fund terms: 50%.",
     )
     zulu_ref = models.CharField(
         "Zulu broker reference",
@@ -149,12 +150,10 @@ class Sale(models.Model):
 
     @property
     def broker_share(self):
-        """Broker's share of profit, or the whole loss when the sale is below cost."""
+        """Broker partner fee: their % of revenue. Losses are netted, so a loss is shared at the same %."""
         profit = self.profit
         if profit is None:
             return None
-        if profit <= 0:
-            return profit
         return money(profit * self.broker.profit_share_pct / 100)
 
     @property
@@ -162,8 +161,6 @@ class Sale(models.Model):
         profit = self.profit
         if profit is None:
             return None
-        if profit <= 0:
-            return ZERO
         return profit - self.broker_share
 
 
@@ -200,3 +197,57 @@ class Adjustment(models.Model):
 
     def __str__(self):
         return f"{self.amount} for {self.broker}: {self.reason}"
+
+
+class FundSettings(models.Model):
+    """Fund terms (one row). Defaults are the base case in VenuVault_Fund_Waterfall.xlsx."""
+
+    name = models.CharField(max_length=120, default="VenuVault master fund")
+    committed_capital = models.DecimalField("committed capital (£)", max_digits=14, decimal_places=2, default=Decimal("10000000"))
+    first_year = models.PositiveIntegerField(default=2026, help_text="Financial year in which one-off setup costs fall (year ends 31 December).")
+    setup_costs = models.DecimalField("one-off setup costs (£)", max_digits=12, decimal_places=2, default=Decimal("100000"))
+    admin_charge_pct = models.DecimalField("fund admin charges % p.a. of capital", max_digits=5, decimal_places=2, default=Decimal("2"))
+    partner_fee_pct = models.DecimalField("default broker partner fee % of revenue", max_digits=5, decimal_places=2, default=Decimal("50"))
+    investor_target_pct = models.DecimalField("investor target return % p.a.", max_digits=5, decimal_places=2, default=Decimal("22"))
+    catch_up_pct = models.DecimalField("management catch-up band % p.a.", max_digits=5, decimal_places=2, default=Decimal("22"))
+    investor_share_above_band_pct = models.DecimalField("investor share above the band %", max_digits=5, decimal_places=2, default=Decimal("50"))
+    investor_cap_pct = models.DecimalField("investor return cap % p.a.", max_digits=5, decimal_places=2, default=Decimal("44"))
+    roi_per_flip_pct = models.DecimalField("projection: gross ROI per flip %", max_digits=5, decimal_places=2, default=Decimal("30"))
+    flips_per_year = models.DecimalField("projection: flips per year", max_digits=4, decimal_places=1, default=Decimal("3"))
+
+    class Meta:
+        verbose_name = verbose_name_plural = "fund settings"
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def terms(self):
+        from .waterfall import Terms
+        return Terms(self.committed_capital, self.partner_fee_pct, self.admin_charge_pct, self.setup_costs,
+                     self.investor_target_pct, self.catch_up_pct, self.investor_share_above_band_pct, self.investor_cap_pct)
+
+
+class Investor(models.Model):
+    class Feeder(models.TextChoices):
+        US_LP = "us_lp", "US feeder (partnership, US taxable)"
+        CAYMAN = "cayman", "Cayman feeder (tax-exempt and non-US)"
+
+    name = models.CharField(max_length=120)
+    feeder = models.CharField(max_length=10, choices=Feeder.choices)
+    commitment = models.DecimalField("commitment (£)", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    subscribed_on = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        ordering = ["-commitment", "name"]
+
+    def __str__(self):
+        return self.name

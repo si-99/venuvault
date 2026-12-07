@@ -3,7 +3,7 @@
 <div class="page-head"><div><h1>Sales{% if request.GET.unmatched %} needing a match{% endif %}</h1><p>Tickets sold on Tixstock</p></div>{% include "funding/_broker_filter.html" %}</div>
 <div class="card wrap"><table>
   <thead><tr><th>Date</th>{% if brokers is not None %}<th>Broker</th>{% endif %}<th>Event</th><th class="num">Qty</th><th class="num">Sale price</th>
-    <th class="num">Fees</th><th class="num">Net</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">Broker share</th><th>Payout</th></tr></thead>
+    <th class="num">Fees</th><th class="num">Net</th><th class="num">Cost</th><th class="num">Revenue</th><th class="num">Partner fee</th><th>TXpay payout</th></tr></thead>
   <tbody>{% for x in sales %}
     <tr><td>{{ x.sold_at|date:"d M Y" }}</td>{% if brokers is not None %}<td><a class="broker-link" href="{% url 'broker_detail' x.broker_id %}">{{ x.broker }}</a></td>{% endif %}<td>{{ x.event_name }}</td>
       <td class="num">{{ x.quantity }}</td><td class="num">{{ x.gross|gbp }}</td><td class="num">{{ x.fees|gbp }}</td><td class="num">{{ x.net|gbp }}</td>

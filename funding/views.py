@@ -2,8 +2,9 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, render
 
-from .ledger import book_summary, brokers_with_data, summarise
-from .models import Broker, Payment, Purchase, Sale
+from .ledger import book_summary, brokers_with_data, fund_year, summarise
+from .models import Broker, FundSettings, Payment, Purchase, Sale
+from .waterfall import projection
 
 
 def is_god_admin(user):
@@ -73,3 +74,19 @@ def payments(request):
 
 def _brokers(request):
     return Broker.objects.all() if is_god_admin(request.user) else None
+
+
+@login_required
+def fund(request):
+    if not is_god_admin(request.user):
+        raise PermissionDenied
+    from django.utils import timezone
+    try:
+        year = int(request.GET.get("year", timezone.localdate().year))
+    except ValueError:
+        year = timezone.localdate().year
+    ctx = fund_year(year)
+    fs = ctx["settings"]
+    ctx["projection"] = [(n, projection(fs.terms(), fs.roi_per_flip_pct, fs.flips_per_year, n)) for n in (1, 3, 5)]
+    ctx["fraction_pct"] = ctx["fraction"] * 100
+    return render(request, "funding/fund.html", ctx)

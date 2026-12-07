@@ -79,7 +79,7 @@
     <a href="{% url 'purchases' %}" class="{% if p == 'purchases' %}on{% endif %}">Purchases</a>
     <a href="{% url 'sales' %}" class="{% if p == 'sales' %}on{% endif %}">Sales</a>
     <a href="{% url 'payments' %}" class="{% if p == 'payments' %}on{% endif %}">Payments</a>
-    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+    {% if user.is_staff %}<a href="{% url 'fund' %}" class="{% if p == 'fund' %}on{% endif %}">Fund</a><a href="{% url 'admin:index' %}">Admin</a>{% endif %}
   </nav>
   <div class="who"><span class="avatar">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
     <span>{{ user.get_full_name|default:user.username }}</span>

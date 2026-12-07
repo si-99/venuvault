@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load money %}
 {% block content %}
-<div class="page-head"><div><h1>Payments to brokers</h1><p>What we've paid out against each broker's share{% if user.is_staff %} · <a href="{% url 'admin:funding_payment_add' %}" style="color:#fff;font-weight:700">Record a payment</a>{% endif %}</p></div>{% include "funding/_broker_filter.html" %}</div>
+<div class="page-head"><div><h1>Payments to partners</h1><p>Partner fees paid out to each broker partner{% if user.is_staff %} · <a href="{% url 'admin:funding_payment_add' %}" style="color:#fff;font-weight:700">Record a payment</a>{% endif %}</p></div>{% include "funding/_broker_filter.html" %}</div>
 <div class="card wrap"><table>
   <thead><tr><th>Date</th>{% if brokers is not None %}<th>Broker</th>{% endif %}<th>Reference</th><th>Note</th><th class="num">Amount</th></tr></thead>
   <tbody>{% for p in payments %}

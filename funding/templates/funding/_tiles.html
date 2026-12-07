@@ -1,16 +1,16 @@
 {% load money %}
 <div class="tiles">
-  <div class="tile"><div class="label">Capital deployed</div><div class="value">{{ s.capital_deployed|gbp }}</div></div>
+  <div class="tile"><div class="label">Capital deployed (all purchases)</div><div class="value">{{ s.capital_deployed|gbp }}</div></div>
   <div class="tile"><div class="label">Owed on the finance (unsold stock)</div><div class="value">{{ s.stock_at_cost|gbp }}</div></div>
   <div class="tile"><div class="label">Sales, net of fees</div><div class="value">{{ s.sales_net|gbp }}</div></div>
-  <div class="tile {% if s.profit >= 0 %}good{% endif %}"><div class="label">Profit</div><div class="value {% if s.profit < 0 %}neg{% endif %}">{{ s.profit|gbp }}</div></div>
-  <div class="tile"><div class="label">Broker share</div><div class="value {% if s.broker_share < 0 %}neg{% endif %}">{{ s.broker_share|gbp }}</div></div>
-  <div class="tile"><div class="label">Our share</div><div class="value">{{ s.our_share|gbp }}</div></div>
-  <div class="tile"><div class="label">Paid to broker</div><div class="value">{{ s.paid_to_broker|gbp }}</div></div>
-  <div class="tile key {% if s.owed_to_broker < 0 %}owes{% endif %}"><div class="label">{% if book %}{% if s.owed_to_broker < 0 %}Net owed to us by brokers{% else %}Net owed to brokers{% endif %}{% elif s.owed_to_broker < 0 %}Broker owes us{% else %}Still owed to broker{% endif %}</div>
+  <div class="tile {% if s.profit >= 0 %}good{% endif %}"><div class="label">Revenue (after capital repaid)</div><div class="value {% if s.profit < 0 %}neg{% endif %}">{{ s.profit|gbp }}</div></div>
+  <div class="tile"><div class="label">Partner fee</div><div class="value {% if s.broker_share < 0 %}neg{% endif %}">{{ s.broker_share|gbp }}</div></div>
+  <div class="tile"><div class="label">To the fund</div><div class="value">{{ s.our_share|gbp }}</div></div>
+  <div class="tile"><div class="label">Paid to partner</div><div class="value">{{ s.paid_to_broker|gbp }}</div></div>
+  <div class="tile key {% if s.owed_to_broker < 0 %}owes{% endif %}"><div class="label">{% if book %}{% if s.owed_to_broker < 0 %}Net owed to the fund by partners{% else %}Net owed to partners{% endif %}{% elif s.owed_to_broker < 0 %}Partner owes the fund{% else %}Still owed to partner{% endif %}</div>
     <div class="value">{% if s.owed_to_broker < 0 %}{{ s.owed_to_broker|gbp|slice:"1:" }}{% else %}{{ s.owed_to_broker|gbp }}{% endif %}</div></div>
 </div>
 {% if s.unmatched_sales_count %}
 <div class="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-<span>{{ s.unmatched_sales_count }} sale{{ s.unmatched_sales_count|pluralize }} ({{ s.unmatched_sales_net|gbp }}) not yet matched to a purchase, so not counted in profit yet.</span></div>
+<span>{{ s.unmatched_sales_count }} sale{{ s.unmatched_sales_count|pluralize }} ({{ s.unmatched_sales_net|gbp }}) not yet matched to a purchase, so not counted in revenue yet.</span></div>
 {% endif %}
