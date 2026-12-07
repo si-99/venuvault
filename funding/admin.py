@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Adjustment, Broker, FundSettings, Investor, Payment, Purchase, Sale
+from .models import Adjustment, Broker, CardRequest, FundingRequest, FundSettings, Investor, Payment, Purchase, Sale
 
 
 class RecordedByMixin:
@@ -68,3 +68,15 @@ class FundSettingsAdmin(admin.ModelAdmin):
 class InvestorAdmin(admin.ModelAdmin):
     list_display = ("name", "feeder", "commitment", "subscribed_on")
     list_filter = ("feeder",)
+
+
+@admin.register(CardRequest)
+class CardRequestAdmin(admin.ModelAdmin):
+    list_display = ("requested_at", "broker", "cardholder_name", "card_limit", "status", "issued_card_last4")
+    list_filter = ("status", "broker")
+
+
+@admin.register(FundingRequest)
+class FundingRequestAdmin(admin.ModelAdmin):
+    list_display = ("requested_at", "broker", "event_name", "event_date", "platform", "accounts", "quantity", "amount", "expected_sales", "status")
+    list_filter = ("status", "broker")

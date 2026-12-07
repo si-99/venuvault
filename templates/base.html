@@ -66,6 +66,18 @@
   .filters { display:flex; gap:8px; align-items:center; color:#c9c5dc; font-weight:600; font-size:14px; }
   select { font:600 14px Manrope, sans-serif; padding:8px 10px; border-radius:10px; }
   .foot { color:var(--muted); font-size:13px; margin-top:12px; }
+  .form-card { padding:20px 22px; }
+  .form-card h3 { margin:0 0 4px; font-size:17px; font-weight:800; }
+  .form-card p.lead { margin:0 0 14px; color:var(--muted); font-size:14px; }
+  .form-card label { display:block; font-weight:700; font-size:13px; margin:12px 0 5px; }
+  .form-card input, .form-card textarea, .form-card select, .inline input { width:100%; font:15px Manrope, sans-serif; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  .form-card input:focus, .form-card textarea:focus { outline:3px solid var(--brand-soft); border-color:var(--brand); }
+  .form-card .row2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+  .form-card .err { color:var(--coral); font-size:13px; margin-top:4px; }
+  .btn { display:inline-block; border:0; border-radius:10px; padding:10px 16px; font:700 14px Manrope, sans-serif; cursor:pointer; background:var(--brand); color:#fff; }
+  .btn.ok { background:var(--mint); } .btn.no { background:#fff; color:var(--coral); border:1px solid var(--coral); }
+  .btn.small { padding:6px 12px; font-size:13px; }
+  .inline { display:flex; gap:6px; align-items:center; } .inline input { padding:6px 10px; font-size:13px; min-width:120px; }
   @media (max-width:700px) { .topbar .in { height:auto; padding:12px 16px; flex-wrap:wrap; gap:12px; } .who { margin-left:0; } main { padding:20px 16px 40px; } }
 </style>
 </head>
@@ -79,6 +91,7 @@
     <a href="{% url 'purchases' %}" class="{% if p == 'purchases' %}on{% endif %}">Purchases</a>
     <a href="{% url 'sales' %}" class="{% if p == 'sales' %}on{% endif %}">Sales</a>
     <a href="{% url 'payments' %}" class="{% if p == 'payments' %}on{% endif %}">Payments</a>
+    <a href="{% url 'requests' %}" class="{% if p == 'requests' %}on{% endif %}">Requests</a>
     {% if user.is_staff %}<a href="{% url 'fund' %}" class="{% if p == 'fund' %}on{% endif %}">Fund</a><a href="{% url 'admin:index' %}">Admin</a>{% endif %}
   </nav>
   <div class="who"><span class="avatar">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
@@ -86,7 +99,7 @@
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form></div>
 </div></header>
 {% endwith %}
-<div class="hero"><main>{% block content %}{% endblock %}</main></div>
+<div class="hero"><main>{% if messages %}{% for m in messages %}<div class="note info" style="margin-top:0">{{ m }}</div>{% endfor %}{% endif %}{% block content %}{% endblock %}</main></div>
 {% else %}
 {% block bare %}{% endblock %}
 {% endif %}

@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from funding.models import Broker, FundSettings, Investor, Payment, Purchase, Sale
+from funding.models import Broker, CardRequest, FundingRequest, FundSettings, Investor, Payment, Purchase, Sale
 
 PASSWORD = "demo-pass-2026"
 
@@ -98,4 +98,31 @@ class Command(BaseCommand):
                             quantity=4, gross=D("7600"), fees=D("380"))  # unmatched: shows the review queue
         for username, on, amount, ref in PAYMENTS:
             Payment.objects.create(broker=brokers[username], paid_on=on, amount=D(amount), reference=ref, note="Partner fee")
+        admin = User.objects.get(username="admin")
+        b = brokers
+        approved = dict(status="approved", decided_by=admin)
+        FundingRequest.objects.create(broker=b["jordan"], requested_at=at_noon(date(2026, 10, 14)), event_name="Six Nations: England v France",
+            event_date=date(2027, 3, 13), venue="Allianz Stadium, Twickenham", platform="ticketmaster", on_sale_date=date(2026, 10, 20),
+            accounts=30, tickets_per_account=4, ticket_type="Lower tier", face_value=D("1450"), quantity=120, amount=D("174000"),
+            expected_sales=D("228000"), notes="Sold out last two years; resale averaged 1.4x face.", decided_at=at_noon(date(2026, 10, 15)),
+            decision_note="Approved by panel", **approved)
+        FundingRequest.objects.create(broker=b["priya"], requested_at=at_noon(date(2026, 9, 28)), event_name="Christmas Arena Show",
+            event_date=date(2026, 12, 20), venue="O2 Arena", platform="axs", accounts=40, tickets_per_account=8, ticket_type="Floor",
+            face_value=D("500"), quantity=260, amount=D("130000"), expected_sales=D("172000"), decided_at=at_noon(date(2026, 9, 30)), **approved)
+        FundingRequest.objects.create(broker=b["marcus"], requested_at=at_noon(date(2026, 11, 2)), event_name="Club World Cup Qualifier",
+            event_date=date(2027, 1, 18), venue="Wembley Stadium", platform="ticketmaster", accounts=20, tickets_per_account=6,
+            face_value=D("950"), quantity=110, amount=D("104500"), expected_sales=D("112000"), notes="Thin margin, uncertain demand.",
+            status="declined", decided_by=admin, decided_at=at_noon(date(2026, 11, 4)), decision_note="ROI under 10%: below panel threshold")
+        FundingRequest.objects.create(broker=b["jordan"], requested_at=at_noon(date(2026, 12, 4)), event_name="Stadium Summer Tour 2027, night 1",
+            event_date=date(2027, 6, 19), venue="Wembley Stadium", platform="ticketmaster", on_sale_date=date(2026, 12, 12),
+            accounts=60, tickets_per_account=4, ticket_type="Standing and lower tier", face_value=D("1150"), quantity=240, amount=D("276000"),
+            expected_sales=D("372000"), notes="Two nights announced, presale codes on 45 accounts. Similar tour resold at 1.35x.")
+        FundingRequest.objects.create(broker=b["priya"], requested_at=at_noon(date(2026, 12, 6)), event_name="Wimbledon 2027, Centre Court Day 9",
+            event_date=date(2027, 7, 7), venue="All England Club", platform="other", accounts=12, tickets_per_account=2,
+            ticket_type="Centre Court debentures", face_value=D("4800"), quantity=24, amount=D("115200"), expected_sales=D("151000"),
+            notes="Debenture holders selling early.")
+        CardRequest.objects.create(broker=b["marcus"], requested_at=at_noon(date(2026, 12, 5)), cardholder_name="VV MARCUS 2",
+            card_limit=D("150000"), purpose="Second card for the January on-sales")
+        CardRequest.objects.create(broker=b["priya"], requested_at=at_noon(date(2026, 1, 6)), cardholder_name="VV PRIYA",
+            card_limit=D("250000"), purpose="Main buying card", issued_card_last4="4174", decided_at=at_noon(date(2026, 1, 7)), **approved)
         self.stdout.write(self.style.SUCCESS(f"Demo loaded. Log in as admin, jordan, priya or marcus with password {PASSWORD}"))

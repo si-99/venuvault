@@ -282,3 +282,54 @@ class CapitalPositionTests(TestCase):
         r = self.client.get(reverse("dashboard"))
         self.assertContains(r, "Capital available")
         self.assertContains(r, "£700")
+
+
+class RequestTests(TestCase):
+    def setUp(self):
+        from funding.models import FundSettings
+        self.b = make_broker("Alice", "50")
+        self.other = make_broker("Bob", "50")
+        self.admin = User.objects.create_user(username="boss", password="x-strong-pass-123", is_staff=True)
+        fs = FundSettings.load(); fs.committed_capital = D("100000"); fs.save()
+
+    def funding_post(self, **kw):
+        data = {"action": "funding", "fund-event_name": "Big Gig", "fund-event_date": "2027-06-01", "fund-platform": "ticketmaster",
+                "fund-accounts": "10", "fund-tickets_per_account": "4", "fund-face_value": "100", "fund-quantity": "40",
+                "fund-amount": "4000", "fund-expected_sales": "5200"}
+        data.update(kw)
+        return self.client.post(reverse("requests"), data)
+
+    def test_broker_submits_and_sees_only_own(self):
+        from funding.models import CardRequest, FundingRequest
+        CardRequest.objects.create(broker=self.other, cardholder_name="BOB CARD", card_limit=D("10"), purpose="x")
+        self.client.force_login(self.b.user)
+        self.assertEqual(self.funding_post().status_code, 302)
+        r = self.client.post(reverse("requests"), {"action": "card", "card-cardholder_name": "VV ALICE", "card-card_limit": "50000", "card-purpose": "buying"})
+        self.assertEqual(r.status_code, 302)
+        fr = FundingRequest.objects.get()
+        self.assertEqual((fr.broker, fr.status, fr.accounts, fr.expected_revenue), (self.b, "pending", 10, D("1200")))
+        page = self.client.get(reverse("requests"))
+        self.assertContains(page, "Big Gig")
+        self.assertContains(page, "VV ALICE")
+        self.assertNotContains(page, "BOB CARD")
+
+    def test_accounts_must_cover_tickets(self):
+        from funding.models import FundingRequest
+        self.client.force_login(self.b.user)
+        r = self.funding_post(**{"fund-accounts": "5"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "only covers 20 tickets")
+        self.assertFalse(FundingRequest.objects.exists())
+
+    def test_only_admin_decides(self):
+        from funding.models import FundingRequest
+        self.client.force_login(self.b.user)
+        self.funding_post()
+        fr = FundingRequest.objects.get()
+        self.assertEqual(self.client.post(reverse("requests"), {"action": "approve", "kind": "funding", "id": fr.pk}).status_code, 403)
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("requests"))
+        self.assertContains(page, "Capital free to deploy")
+        self.client.post(reverse("requests"), {"action": "approve", "kind": "funding", "id": fr.pk, "note": "Panel OK"})
+        fr.refresh_from_db()
+        self.assertEqual((fr.status, fr.decided_by, fr.decision_note), ("approved", self.admin, "Panel OK"))

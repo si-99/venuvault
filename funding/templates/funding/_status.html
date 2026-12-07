@@ -1,0 +1,1 @@
+{% if r.status == 'approved' %}<span class="pill ok">Approved</span>{% elif r.status == 'declined' %}<span class="pill off">Declined</span>{% else %}<span class="pill wait">Pending</span>{% endif %}{% if r.status != 'pending' and not user.is_staff and r.decision_note %}<div class="muted" style="font-size:12.5px">{{ r.decision_note }}</div>{% endif %}

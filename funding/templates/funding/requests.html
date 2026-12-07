@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% load money %}
+{% block content %}
+<div class="page-head"><div><h1>Requests</h1>
+  <p>{% if user.is_staff %}{{ pending_cards }} card request{{ pending_cards|pluralize }} and {{ pending_deals }} funding request{{ pending_deals|pluralize }} waiting for a decision{% else %}Ask for a new card or for funding on a deal. VenuVault approves each one.{% endif %}</p></div></div>
+
+{% if not user.is_staff %}
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start" class="req-grid">
+  <form method="post" class="card form-card">{% csrf_token %}<input type="hidden" name="action" value="card">
+    <h3>Request a card</h3><p class="lead">A new Slash card in the fund's name. Purchases are matched to you by card name and number.</p>
+    {% with f=card_form.cardholder_name %}{% include "funding/_field.html" %}{% endwith %}
+    {% with f=card_form.card_limit %}{% include "funding/_field.html" %}{% endwith %}
+    {% with f=card_form.purpose %}{% include "funding/_field.html" %}{% endwith %}
+    <p style="margin:18px 0 0"><button class="btn">Send card request</button></p>
+  </form>
+  <form method="post" class="card form-card">{% csrf_token %}<input type="hidden" name="action" value="funding">
+    <h3>Request funding</h3><p class="lead">Propose a ticket purchase. Due diligence is done and VenuVault approves it before you buy. The fund's capital is repaid first, then you get your partner fee.</p>
+    {% with f=funding_form.event_name %}{% include "funding/_field.html" %}{% endwith %}
+    <div class="row2"><div>{% with f=funding_form.event_date %}{% include "funding/_field.html" %}{% endwith %}</div><div>{% with f=funding_form.venue %}{% include "funding/_field.html" %}{% endwith %}</div></div>
+    <div class="row2"><div>{% with f=funding_form.platform %}{% include "funding/_field.html" %}{% endwith %}</div><div>{% with f=funding_form.on_sale_date %}{% include "funding/_field.html" %}{% endwith %}</div></div>
+    <div class="row2"><div>{% with f=funding_form.accounts %}{% include "funding/_field.html" %}{% endwith %}</div><div>{% with f=funding_form.tickets_per_account %}{% include "funding/_field.html" %}{% endwith %}</div></div>
+    <div class="row2"><div>{% with f=funding_form.ticket_type %}{% include "funding/_field.html" %}{% endwith %}</div><div>{% with f=funding_form.face_value %}{% include "funding/_field.html" %}{% endwith %}</div></div>
+    <div class="row2"><div>{% with f=funding_form.quantity %}{% include "funding/_field.html" %}{% endwith %}</div><div>{% with f=funding_form.amount %}{% include "funding/_field.html" %}{% endwith %}</div></div>
+    {% with f=funding_form.expected_sales %}{% include "funding/_field.html" %}{% endwith %}
+    {% with f=funding_form.notes %}{% include "funding/_field.html" %}{% endwith %}
+    <p style="margin:18px 0 0"><button class="btn">Send funding request</button></p>
+  </form>
+</div>
+{% else %}
+{% with c=capital %}<div class="note {% if c.delta <= 0 %}{% else %}info{% endif %}" style="margin-top:0">Capital free to deploy: <b>&nbsp;{{ c.delta|gbp }}&nbsp;</b> of {{ c.available|gbp }} ({{ c.free_pct|floatformat:0 }}% free). Funding requests above this are flagged.</div>{% endwith %}
+{% endif %}
+
+<h2>Funding requests</h2>
+<div class="reqs">{% for d in deals %}
+  <div class="card req {% if d.status == 'pending' %}pending{% endif %}">
+    <div class="req-head">
+      <div><div class="req-title">{{ d.event_name }}</div>
+        <div class="muted">{% if user.is_staff %}<a class="broker-link" href="{% url 'broker_detail' d.broker_id %}">{{ d.broker }}</a> · {% endif %}{{ d.venue|default:"Venue not given" }} · event {{ d.event_date|date:"d M Y" }}{% if d.on_sale_date %} · on sale {{ d.on_sale_date|date:"d M Y" }}{% endif %} · requested {{ d.requested_at|date:"d M Y" }}</div></div>
+      <div>{% include "funding/_status.html" with r=d %}</div>
+    </div>
+    <div class="req-buy"><span class="pill info">{{ d.get_platform_display }}</span> {{ d.accounts }} account{{ d.accounts|pluralize }} × {{ d.tickets_per_account }} tickets{% if d.ticket_type %} · {{ d.ticket_type }}{% endif %} · {{ d.quantity }} tickets at {{ d.face_value|gbp }} face</div>
+    <div class="req-figs">
+      <div><span>Funding needed</span><b>{{ d.amount|gbp }}</b>{% if user.is_staff and d.status == 'pending' and d.amount > capital.delta %}<em class="neg">Over free capital</em>{% endif %}</div>
+      <div><span>Expected sales</span><b>{{ d.expected_sales|gbp }}</b></div>
+      <div><span>Expected revenue</span><b class="{% if d.expected_revenue < 0 %}neg{% endif %}">{{ d.expected_revenue|gbp }}</b></div>
+      <div><span>Expected ROI</span><b>{{ d.expected_roi_pct|floatformat:0 }}%</b></div>
+      <div><span>Partner fee ({{ d.broker.profit_share_pct|floatformat:"-1" }}%)</span><b>{{ d.expected_partner_fee|gbp }}</b></div>
+    </div>
+    {% if d.notes %}<p class="req-notes">{{ d.notes }}</p>{% endif %}
+    {% if user.is_staff %}{% if d.status == 'pending' %}<div class="req-decide">{% include "funding/_decide.html" with r=d kind="funding" %}</div>{% elif d.decision_note %}<p class="muted" style="margin:10px 0 0">Decision note: {{ d.decision_note }}</p>{% endif %}{% endif %}
+  </div>
+{% empty %}<div class="card" style="padding:16px" ><span class="muted">No funding requests yet.</span></div>{% endfor %}</div>
+
+<h2>Card requests</h2>
+<div class="card wrap"><table>
+  <thead><tr><th>Requested</th>{% if user.is_staff %}<th>Broker</th>{% endif %}<th>Name on card</th><th class="num">Limit</th><th>Purpose</th><th>Status</th>{% if user.is_staff %}<th>Decision</th>{% endif %}</tr></thead>
+  <tbody>{% for c in cards %}
+    <tr><td>{{ c.requested_at|date:"d M Y" }}</td>{% if user.is_staff %}<td><a class="broker-link" href="{% url 'broker_detail' c.broker_id %}">{{ c.broker }}</a></td>{% endif %}
+      <td>{{ c.cardholder_name }}{% if c.issued_card_last4 %} <span class="card-chip"><i></i>•••• {{ c.issued_card_last4 }}</span>{% endif %}</td><td class="num">{{ c.card_limit|gbp }}</td><td>{{ c.purpose }}</td>
+      <td>{% include "funding/_status.html" with r=c %}</td>
+      {% if user.is_staff %}<td>{% if c.status == 'pending' %}{% include "funding/_decide.html" with r=c kind="card" %}{% else %}<span class="muted">{{ c.decision_note|default:"" }}</span>{% endif %}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="7" class="muted">No card requests yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+<style>
+  .reqs { display:grid; gap:12px; }
+  .req { padding:16px 20px; } .req.pending { box-shadow:inset 4px 0 0 var(--gold), 0 1px 2px rgba(20,17,39,.06), 0 6px 20px rgba(20,17,39,.05); }
+  .req-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .req-title { font-weight:800; font-size:16px; } .req-head .muted { font-size:13px; margin-top:2px; }
+  .req-buy { margin-top:10px; font-size:14px; }
+  .req-figs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-top:12px; background:#faf9fd; border-radius:10px; padding:10px 14px; }
+  .req-figs span { display:block; color:var(--muted); font-size:12.5px; font-weight:600; } .req-figs b { font-size:17px; font-variant-numeric:tabular-nums; }
+  .req-figs em { display:block; font-style:normal; font-size:12px; }
+  .req-notes { margin:10px 0 0; color:var(--ink-2); font-size:14px; }
+  .req-decide { margin-top:12px; } .req-decide .inline input { max-width:360px; }
+  .inline .btn { white-space:nowrap; }
+  @media (max-width:900px){ .req-grid{grid-template-columns:1fr!important} .req-figs{grid-template-columns:repeat(2,minmax(0,1fr))} }
+</style>
+{% endblock %}

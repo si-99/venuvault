@@ -251,3 +251,84 @@ class Investor(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class RequestStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    APPROVED = "approved", "Approved"
+    DECLINED = "declined", "Declined"
+
+
+class BrokerRequest(models.Model):
+    broker = models.ForeignKey(Broker, on_delete=models.PROTECT)
+    requested_at = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=10, choices=RequestStatus.choices, default=RequestStatus.PENDING)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["-requested_at"]
+
+    def decide(self, user, approve, note=""):
+        self.status = RequestStatus.APPROVED if approve else RequestStatus.DECLINED
+        self.decided_by, self.decided_at, self.decision_note = user, timezone.now(), note
+        self.save()
+
+
+class CardRequest(BrokerRequest):
+    """A broker asks for a new Slash card in the fund's name."""
+
+    cardholder_name = models.CharField("name on the card", max_length=120)
+    card_limit = models.DecimalField("card limit (£)", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
+    purpose = models.CharField(max_length=255, help_text="What the card will be used for")
+    issued_card_last4 = models.CharField("issued card, last 4 digits", max_length=4, blank=True)
+
+    def __str__(self):
+        return f"Card for {self.cardholder_name} ({self.broker})"
+
+
+class FundingRequest(BrokerRequest):
+    """A broker proposes a ticket purchase for the fund to finance. VenuVault approves each deal."""
+
+    class Platform(models.TextChoices):
+        TICKETMASTER = "ticketmaster", "Ticketmaster"
+        AXS = "axs", "AXS"
+        SEE_TICKETS = "see_tickets", "See Tickets"
+        CLUB = "club", "Club or venue box office"
+        OTHER = "other", "Other"
+
+    event_name = models.CharField(max_length=255)
+    event_date = models.DateField()
+    venue = models.CharField(max_length=255, blank=True)
+    platform = models.CharField("buying on", max_length=20, choices=Platform.choices, default=Platform.TICKETMASTER)
+    on_sale_date = models.DateField("on-sale date", blank=True, null=True)
+    accounts = models.PositiveIntegerField("number of Ticketmaster accounts", validators=[MinValueValidator(1)],
+                                           help_text="Accounts you'll buy from (on the platform above)")
+    tickets_per_account = models.PositiveIntegerField("tickets per account", validators=[MinValueValidator(1)])
+    ticket_type = models.CharField("seat area or ticket type", max_length=120, blank=True)
+    face_value = models.DecimalField("face value per ticket (£)", max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    quantity = models.PositiveIntegerField("total tickets", validators=[MinValueValidator(1)])
+    amount = models.DecimalField("funding needed (£)", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
+    expected_sales = models.DecimalField("expected sales, net of fees (£)", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    notes = models.TextField(blank=True, help_text="Why this deal: demand, comparable sales, timing")
+
+    def __str__(self):
+        return f"{self.event_name} ({self.broker})"
+
+    def clean(self):
+        if self.accounts and self.tickets_per_account and self.quantity and self.accounts * self.tickets_per_account < self.quantity:
+            raise ValidationError({"quantity": f"{self.accounts} accounts × {self.tickets_per_account} tickets only covers {self.accounts * self.tickets_per_account} tickets."})
+
+    @property
+    def expected_revenue(self):
+        return self.expected_sales - self.amount
+
+    @property
+    def expected_roi_pct(self):
+        return self.expected_revenue / self.amount * 100 if self.amount else Decimal("0")
+
+    @property
+    def expected_partner_fee(self):
+        return money(self.expected_revenue * self.broker.profit_share_pct / 100)

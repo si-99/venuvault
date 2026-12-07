@@ -1,0 +1,3 @@
+<form method="post" class="inline">{% csrf_token %}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="id" value="{{ r.pk }}">
+  <input name="note" placeholder="Note (optional)" aria-label="Decision note">
+  <button class="btn ok small" name="action" value="approve">Approve</button><button class="btn no small" name="action" value="decline">Decline</button></form>
