@@ -145,7 +145,7 @@ class AccessTests(TestCase):
     def test_admin_sees_everyone(self):
         self.client.force_login(self.admin)
         r = self.client.get(reverse("dashboard"))
-        self.assertContains(r, "All brokers")
+        self.assertContains(r, "Fund overview")
         self.assertContains(r, "Bob")
         self.assertContains(self.client.get(reverse("purchases")), "BobOnly")
         self.assertEqual(self.client.get(reverse("broker_detail", args=[self.bob.pk])).status_code, 200)
@@ -210,7 +210,7 @@ class PageRenderTests(TestCase):
         self.assertEqual(self.client.get(reverse("fund")).status_code, 200)
         r = self.client.get(reverse("dashboard"))
         self.assertContains(r, "Net owed to the fund by partners")  # -£12.50: half the £5 loss plus £10 paid
-        self.assertContains(r, "not yet matched")
+        self.assertContains(r, "One unmatched sale.")
 
 
 class WaterfallTests(TestCase):
@@ -280,7 +280,7 @@ class CapitalPositionTests(TestCase):
         admin = User.objects.create_user(username="boss", password="x-strong-pass-123", is_staff=True)
         self.client.force_login(admin)
         r = self.client.get(reverse("dashboard"))
-        self.assertContains(r, "Capital available")
+        self.assertContains(r, "Available to deploy")
         self.assertContains(r, "£700")
 
 

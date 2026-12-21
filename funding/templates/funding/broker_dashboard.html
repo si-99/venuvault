@@ -1,8 +1,29 @@
-{% extends "base.html" %}{% load money %}
+{% extends "base.html" %}{% load money brand %}
+{% block title %}{{ broker.name }} · VenuVault Capital{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ broker.name }}</h1><p>{{ broker.profit_share_pct|floatformat:"-2" }}% partner fee · {{ s.tickets_bought }} tickets bought · {{ s.tickets_sold }} sold</p></div></div>
-{% include "funding/_tiles.html" %}
-<p class="foot">Each sale repays the fund's capital first. Your partner fee is your % of what is left; losses are netted in at the same %.</p>
+<div class="page-head"><div><p class="eyebrow">{% if user.is_staff %}<a href="{% url 'dashboard' %}">Fund overview</a> · Partner{% else %}Your partner account{% endif %}</p><h1>{{ broker.name }}</h1>
+  <p>{{ broker.profit_share_pct|floatformat:"-2" }}% partner fee · {{ s.tickets_bought }} tickets bought · {{ s.tickets_sold }} sold</p></div>
+  <div class="meta-chips">{% if vv_sample %}<span class="chip">Sample data</span>{% endif %}<span>GBP</span></div></div>
+<section class="hero-card">
+  <div>
+    <div class="label">{% if s.owed_to_broker < 0 %}{% if user.is_staff %}Partner owes the fund{% else %}You owe the fund{% endif %}{% else %}{% if user.is_staff %}Still owed to partner{% else %}Still owed to you{% endif %}{% endif %}</div>
+    <div class="big">{% if s.owed_to_broker < 0 %}{{ s.owed_to_broker|gbp|slice:"1:" }}{% else %}{{ s.owed_to_broker|gbp }}{% endif %}</div>
+    <div class="pair"><div><span>Partner fee earned</span><b class="{% if s.broker_share < 0 %}neg{% endif %}">{{ s.broker_share|gbp }}</b></div><div><span>Paid so far</span><b>{{ s.paid_to_broker|gbp }}</b></div></div>
+  </div>
+  {% widthratio s.tickets_sold s.tickets_bought|default:1 100 as sold_pct %}{% stadium sold_pct "Tickets sold" %}
+</section>
+<div class="strip">
+  <div><div class="label">Bought at cost</div><div class="value">{{ s.capital_deployed|gbp }}</div></div>
+  <div><div class="label">Unsold stock at cost</div><div class="value">{{ s.stock_at_cost|gbp }}</div></div>
+  <div><div class="label">Net ticket sales</div><div class="value">{{ s.sales_net|gbp }}</div></div>
+  <div><div class="label">Trading profit</div><div class="value hi {% if s.profit < 0 %}neg{% endif %}">{{ s.profit|gbp }}</div></div>
+</div>
+{% if s.unmatched_sales_count %}
+<div class="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+<span><b>{{ s.unmatched_sales_count }} sale{{ s.unmatched_sales_count|pluralize }} not yet matched.</b> Profit excludes {{ s.unmatched_sales_net|gbp }} until the purchase is found.</span>
+<a class="go" href="{% url 'sales' %}?unmatched=1{% if user.is_staff %}&broker={{ broker.pk }}{% endif %}">Review</a></div>
+{% endif %}
+<p class="foot">Each sale repays the fund's capital first. The partner fee is {{ broker.profit_share_pct|floatformat:"-2" }}% of what is left; losses are netted in at the same %.</p>
 <h2>Recent sales</h2>
 <div class="card wrap"><table>
   <thead><tr><th>Date</th><th>Event</th><th class="num">Qty</th><th class="num">Net</th><th class="num">Cost</th><th class="num">Revenue</th><th class="num">Partner fee</th></tr></thead>
@@ -12,7 +33,7 @@
       <td class="num">{{ x.broker_share|gbp }}</td></tr>
   {% empty %}<tr><td colspan="7" class="muted">No sales yet.</td></tr>{% endfor %}</tbody>
 </table></div>
-<h2>Recent payments to {{ broker.name }}</h2>
+<h2>Recent payments{% if user.is_staff %} to {{ broker.name }}{% else %} to you{% endif %}</h2>
 <div class="card wrap"><table>
   <thead><tr><th>Date</th><th>Reference</th><th>Note</th><th class="num">Amount</th></tr></thead>
   <tbody>{% for p in recent_payments %}
