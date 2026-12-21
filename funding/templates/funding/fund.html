@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load money %}
 {% block content %}
 {% with w=waterfall s=settings %}
-<div class="page-head"><div><h1>Fund waterfall · {{ year }}</h1>
+<div class="page-head"><div><p class="eyebrow">How investors are paid</p><h1>Fund waterfall · {{ year }}</h1>
   <p>{% if fraction < 1 %}Year to date ({{ fraction_pct|floatformat:0 }}% of the year){% else %}Full financial year{% endif %} · committed capital {{ s.committed_capital|gbp }} · {{ deals }} sale{{ deals|pluralize }} counted</p></div>
   <form class="filters" method="get">Year <select name="year" onchange="this.form.submit()">
     <option {% if year == 2026 %}selected{% endif %}>2026</option><option {% if year == 2027 %}selected{% endif %}>2027</option><option {% if year == 2028 %}selected{% endif %}>2028</option></select></form></div>

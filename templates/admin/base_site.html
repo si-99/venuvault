@@ -1,14 +1,20 @@
 {% extends "admin/base.html" %}
-{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | VenuVault admin{% endblock %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | VenuVault Capital admin{% endblock %}
 {% block extrastyle %}{{ block.super }}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
 <style>
-  :root, html[data-theme="light"] { --primary:#5B3DF5; --secondary:#141127; --accent:#c9bfff; --primary-fg:#fff;
-    --header-bg:#141127; --header-color:#c9c5dc; --header-link-color:#fff; --breadcrumbs-bg:#221d3d;
-    --link-fg:#5B3DF5; --link-hover-color:#3b2a9e; --button-bg:#5B3DF5; --button-hover-bg:#4a2fe0;
-    --default-button-bg:#221d3d; --default-button-hover-bg:#141127; --selected-row:#ece8ff; }
-  #branding h1 a { display:flex; align-items:center; gap:10px; font-weight:500; }
-  #branding h1 b { font-weight:800; } .logo-mark { width:28px; height:28px; }
+  :root, html[data-theme="light"] { --primary:#5941E7; --secondary:#10101B; --accent:#D7FF43; --primary-fg:#fff;
+    --header-bg:#10101B; --header-color:#D6D4E4; --header-link-color:#fff; --header-branding-color:#fff; --breadcrumbs-bg:#1B1B27;
+    --link-fg:#5941E7; --link-hover-color:#10101B; --link-selected-fg:#5941E7; --button-bg:#10101B; --button-hover-bg:#5941E7;
+    --default-button-bg:#5941E7; --default-button-hover-bg:#10101B; --selected-row:#E9E7FC;
+    --font-family-primary:"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #branding h1 a, #site-name a { display:flex; align-items:center; gap:10px; font-weight:700; }
+  #site-name small { font-size:9px; letter-spacing:.32em; font-weight:600; opacity:.85; }
+  .logo-mark { width:30px; height:20px; }
+  #header { border-bottom:3px solid #D7FF43; }
+  .module h2, .module caption, .inline-group h2 { background:#10101B; }
 </style>{% endblock %}
-{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}" style="display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:18px">{% include "_logo.html" %}<span>Venu<b>Vault</b> admin</span></a></div>
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}" style="color:#fff;text-decoration:none;font-size:19px">{% include "_logo.html" %}VenuVault<small>CAPITAL</small> <span style="font-weight:400;opacity:.7;margin-left:6px">admin</span></a></div>
 {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}{% endblock %}
-{% block nav-global %}<a href="{% url 'dashboard' %}" style="color:#fff;margin-left:12px">← Back to VenuVault</a>{% endblock %}
+{% block nav-global %}<a href="{% url 'dashboard' %}" style="color:#D7FF43;margin-left:12px">← Back to VenuVault</a>{% endblock %}

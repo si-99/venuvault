@@ -1,39 +1,40 @@
-{% extends "base.html" %}
-{% block title %}Log in · VenuVault{% endblock %}
+{% extends "base.html" %}{% load static %}
+{% block title %}Log in · VenuVault Capital{% endblock %}
 {% block bare %}
 <style>
-  .login { min-height:100vh; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
-  .login .side { background:var(--ink); color:#fff; padding:48px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
-  .login .side .big { font-size:clamp(30px,4vw,46px); line-height:1.05; font-weight:800; letter-spacing:-.03em; max-width:12ch; margin:0; }
-  .login .side p { color:#c9c5dc; max-width:36ch; }
-  .login .dial { position:absolute; right:-120px; bottom:-120px; width:420px; height:420px; opacity:.9; }
-  .login .form { display:grid; place-items:center; padding:32px; }
-  .login form { width:100%; max-width:360px; }
-  .login h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
-  .login label { display:block; font-weight:700; font-size:14px; margin:18px 0 6px; }
-  .login input { width:100%; font:16px Manrope, sans-serif; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; }
-  .login input:focus { outline:3px solid var(--brand-soft); border-color:var(--brand); }
-  .login button { margin-top:24px; width:100%; padding:13px; border:0; border-radius:12px; background:var(--brand); color:#fff; font:700 16px Manrope, sans-serif; cursor:pointer; }
-  .login button:hover { filter:brightness(1.08); }
-  @media (max-width:800px) { .login { grid-template-columns:1fr; } .login .side { padding:28px; min-height:220px; } .login .dial { width:260px; height:260px; right:-80px; bottom:-80px; } }
+  body { background:#000; }
+  .login { min-height:100vh; color:#fff; display:grid; grid-template-columns:minmax(0,520px) minmax(0,1fr); background:#000 url("{% static 'funding/behind-the-ticket.jpg' %}") no-repeat right center / auto 100%; }
+  .login .side { padding:40px 48px; display:flex; flex-direction:column; gap:36px; background:linear-gradient(90deg,#000 70%,rgba(0,0,0,0)); }
+  .login .brand { font-size:22px; } .login .logo-mark { width:36px; height:24px; }
+  .login h1 { font-size:clamp(44px,6vw,72px); line-height:.98; font-weight:700; letter-spacing:-.045em; margin:0; }
+  .login h1 span { color:var(--lav); }
+  .login .lead { color:#D6D4E4; margin:14px 0 0; max-width:34ch; font-size:16px; }
+  .login form { background:#fff; color:var(--ink); border-radius:20px; padding:26px 26px 28px; max-width:400px; }
+  .login form h2 { font-size:20px; margin:0 0 2px; }
+  .login label { display:block; font-weight:600; font-size:14px; margin:16px 0 6px; }
+  .login input { width:100%; font:16px var(--font); padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  .login input:focus { outline:3px solid var(--lav-soft); border-color:var(--violet); }
+  .login button { margin-top:22px; width:100%; padding:14px; border:0; border-radius:12px; background:var(--lime); color:var(--ink); font:700 16px var(--font); cursor:pointer; }
+  .login button:hover { filter:brightness(.95); }
+  .login .small { margin-top:auto; color:var(--soft); font-size:12px; }
+  @media (max-width:900px) { .login { grid-template-columns:1fr; background-size:auto 46vh; background-position:center top; } .login .side { padding:28px 22px; padding-top:38vh; background:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44vh); } }
 </style>
 <div class="login">
   <div class="side">
-    <a class="brand" href="#">{% include "_logo.html" %}<span>Venu</span><b>Vault</b></a>
-    <div><p class="big">Every ticket, every pound, in one vault.</p>
-      <p>Funding, purchases, sales and profit share for every broker we back.</p></div>
-    <svg class="dial" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#5B3DF5" stroke-width="4" opacity=".55"/><circle cx="100" cy="100" r="72" fill="none" stroke="#5B3DF5" stroke-width="10" opacity=".35"/><circle cx="100" cy="100" r="44" fill="#5B3DF5" opacity=".5"/><circle cx="100" cy="100" r="12" fill="#fff"/><path d="M100 28v24M100 148v24M28 100h24M148 100h24" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8"/></svg>
-  </div>
-  <div class="form">
+    <a class="brand" href="#">{% include "_logo.html" %}VenuVault<small>CAPITAL</small></a>
+    <div><h1>Behind<br><span>the ticket</span></h1>
+      <p class="lead">Every deal, ticket and payment, tracked from deal to gate.</p></div>
     <form method="post">{% csrf_token %}
-      <h1>Log in</h1>
-      <p class="muted" style="margin:0">Use the login you were given.</p>
-      {% if form.errors %}<p class="neg">That username and password didn't match.</p>{% endif %}
+      <h2>Log in</h2>
+      <p class="muted" style="margin:0">Use the login VenuVault gave you.</p>
+      {% if form.errors %}<p class="neg" style="margin:12px 0 0">That username and password didn't match.</p>{% endif %}
       <label for="u">Username</label><input id="u" name="username" autofocus required autocomplete="username">
       <label for="pw">Password</label><input id="pw" type="password" name="password" required autocomplete="current-password">
       <input type="hidden" name="next" value="{{ next }}">
       <button>Log in</button>
     </form>
+    <p class="small">Private access for the fund team and VenuVault partners.</p>
   </div>
+  <div></div>
 </div>
 {% endblock %}

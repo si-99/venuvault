@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load money %}
 {% block content %}
-<div class="page-head"><div><h1>Sales{% if request.GET.unmatched %} needing a match{% endif %}</h1><p>Tickets sold on Tixstock</p></div>{% include "funding/_broker_filter.html" %}</div>
+<div class="page-head"><div><p class="eyebrow">Step 05 · Sold</p><h1>Sales{% if request.GET.unmatched %} needing a match{% endif %}</h1><p>Tickets sold on Tixstock</p></div>{% include "funding/_broker_filter.html" %}</div>
 <div class="card wrap"><table>
   <thead><tr><th>Date</th>{% if brokers is not None %}<th>Broker</th>{% endif %}<th>Event</th><th class="num">Qty</th><th class="num">Sale price</th>
     <th class="num">Fees</th><th class="num">Net</th><th class="num">Cost</th><th class="num">Revenue</th><th class="num">Partner fee</th><th>TXpay payout</th></tr></thead>

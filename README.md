@@ -21,6 +21,13 @@ Data comes from **Zulu** (our POS), the single API source for card purchases and
 - Investors share their return pro rata to commitment.
 - Amounts display in whole pounds (£22,000) and are stored to the penny. The fund documents are in US$.
 
+## Brand
+
+The look follows the VenuVault Capital deck "Behind the ticket": DM Sans, night ink `#10101B`, lavender `#B8B0FF`,
+violet `#5941E7` and floodlight lime `#D7FF43`, with the double-V mark (`templates/_logo.html`). The overview is the
+deck's "deal desk" screen: available to deploy, a stadium seat chart of capital in use (`funding/templatetags/brand.py`),
+and the four headline figures. The "Sample data" chip shows when `DJANGO_DEBUG=1`.
+
 ## Who sees what
 
 - **God admin** (any staff user): all brokers, combined totals, a row per broker, the Fund waterfall page, and Admin for
